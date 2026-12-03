@@ -1,0 +1,54 @@
+{
+  "algorithm": "TF-IDF Vectorizer + Logistic Regression (Scikit-learn)",
+  "trained_at": "2026-12-03T21:42:14.659223+00:00",
+  "models": {
+    "message": {
+      "name": "Message Phishing Classifier",
+      "total_samples": 118,
+      "phishing_samples": 60,
+      "legitimate_samples": 58,
+      "cv_5fold": {
+        "accuracy": 95.8,
+        "precision": 96.6,
+        "recall": 95.0,
+        "f1": 95.8,
+        "confusion_matrix": {
+          "tn": 56,
+          "fp": 2,
+          "fn": 3,
+          "tp": 57
+        }
+      },
+      "holdout_20pct": {
+        "accuracy": 87.5,
+        "precision": 90.9,
+        "recall": 83.3,
+        "f1": 87.0
+      }
+    },
+    "url": {
+      "name": "URL Phishing Classifier",
+      "total_samples": 130,
+      "phishing_samples": 65,
+      "legitimate_samples": 65,
+      "cv_5fold": {
+        "accuracy": 96.2,
+        "precision": 95.5,
+        "recall": 96.9,
+        "f1": 96.2,
+        "confusion_matrix": {
+          "tn": 62,
+          "fp": 3,
+          "fn": 2,
+          "tp": 63
+        }
+      },
+      "holdout_20pct": {
+        "accuracy": 100.0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      }
+    }
+  }
+}

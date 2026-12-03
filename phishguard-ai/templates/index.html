@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard AI – Smart Phishing Link &amp; Message Analyser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <!-- Ambient cyber background -->
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- Mobile sidebar backdrop -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M18 3L5 8.5V17.5C5 25.5 10.6 31.8 18 34C25.4 31.8 31 25.5 31 17.5V8.5L18 3Z" stroke="url(#pgGrad)" stroke-width="2.2" fill="rgba(37, 99, 235, 0.14)"/>
+            <path d="M13 18.5L16.5 22L23.5 14" stroke="#22D3EE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="pgGrad" x1="5" y1="3" x2="31" y2="34" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#3B82F6"/>
+                <stop offset="1" stop-color="#22D3EE"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">PhishGuard AI</div>
+          <div class="brand-subtitle">Smart Threat Analyser</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="analyse-message">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <span>Analyse Message</span>
+        </button>
+        <button class="nav-item" data-view="analyse-url">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </span>
+          <span>Analyse URL</span>
+        </button>
+        <button class="nav-item" data-view="history">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+          </span>
+          <span>History</span>
+        </button>
+        <button class="nav-item" data-view="awareness">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          </span>
+          <span>Security Awareness</span>
+        </button>
+        <button class="nav-item" data-view="about">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </span>
+          <span>About Project</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-status-card glass-subtle">
+          <div class="status-dot-row">
+            <span class="pulse-dot"></span>
+            <span class="status-label">ML Engine Active</span>
+          </div>
+          <p class="status-sub">TF-IDF + Logistic Regression • Zero-Click Static URL Shield</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggleBtn" class="icon-btn mobile-only" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <div id="topbarBreadcrumb" class="topbar-crumb">PhishGuard AI / Dashboard</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="safe-pill" title="Submitted links are never fetched or opened">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Zero-Click URL Protection
+          </span>
+          <button class="btn btn-primary btn-sm" data-goto="analyse-message">Quick Scan</button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="content-wrap">
+
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view active">
+          <div class="hero-card glass-card">
+            <div class="hero-content">
+              <div class="eyebrow-badge">AI-Powered Explainable Cybersecurity</div>
+              <h1 class="hero-title">Stay Alert. Stay Protected.</h1>
+              <p class="hero-intro">
+                PhishGuard AI helps you inspect suspicious SMS forwards, WhatsApp texts, emails, and links in seconds.
+                Powered by <strong>Scikit-learn TF-IDF &amp; Logistic Regression</strong> with transparent red-flag explanations—without ever opening submitted URLs.
+              </p>
+              <div class="hero-actions">
+                <button class="btn btn-primary" data-goto="analyse-message">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  Analyse Message
+                </button>
+                <button class="btn btn-cyan" data-goto="analyse-url">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  Analyse URL
+                </button>
+              </div>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="radar-ring radar-ring-1"></div>
+              <div class="radar-ring radar-ring-2"></div>
+              <div class="radar-core">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M24 5L8 12V23C8 33.4 14.9 41.9 24 44.5C33.1 41.9 40 33.4 40 23V12L24 5Z" stroke="#22D3EE" stroke-width="2.5" fill="rgba(34,211,238,0.12)"/>
+                  <path d="M17 24.5L21.5 29L31.5 19" stroke="#3B82F6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="stats-grid">
+            <article class="stat-card glass-card">
+              <div class="stat-header">
+                <span class="stat-label">Total Analyses</span>
+                <span class="stat-icon icon-blue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                </span>
+              </div>
+              <div id="statTotalScans" class="stat-value">0</div>
+              <div id="statScanSplit" class="stat-meta">0 messages • 0 URLs</div>
+            </article>
+
+            <article class="stat-card glass-card">
+              <div class="stat-header">
+                <span class="stat-label">Threats Flagged</span>
+                <span class="stat-icon icon-red">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </span>
+              </div>
+              <div id="statThreats" class="stat-value text-red">0</div>
+              <div id="statThreatSplit" class="stat-meta">0 high risk • 0 medium risk</div>
+            </article>
+
+            <article class="stat-card glass-card">
+              <div class="stat-header">
+                <span class="stat-label">Safe Items Verified</span>
+                <span class="stat-icon icon-green">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </span>
+              </div>
+              <div id="statSafe" class="stat-value text-green">0</div>
+              <div class="stat-meta">Low-risk legitimate items</div>
+            </article>
+
+            <article class="stat-card glass-card">
+              <div class="stat-header">
+                <span class="stat-label">Avg Risk Score</span>
+                <span class="stat-icon icon-cyan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                </span>
+              </div>
+              <div id="statAvgScore" class="stat-value text-cyan">0.0</div>
+              <div id="statModelAcc" class="stat-meta">ML CV Accuracy: Loading...</div>
+            </article>
+          </div>
+
+          <!-- Two Main Analyser Options -->
+          <div class="option-grid">
+            <div class="option-card glass-card" data-goto="analyse-message" role="button" tabindex="0">
+              <div class="option-icon option-icon-blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="option-body">
+                <h3>Analyse Message</h3>
+                <p>Paste suspicious SMS, WhatsApp messages, or emails. Detects urgent manipulation, credential traps, and embedded phishing links.</p>
+                <span class="option-link">Open Message Analyser →</span>
+              </div>
+            </div>
+
+            <div class="option-card glass-card" data-goto="analyse-url" role="button" tabindex="0">
+              <div class="option-icon option-icon-cyan">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <div class="option-body">
+                <h3>Analyse URL</h3>
+                <p>Inspect suspicious links statically without ever opening them. Uncovers lookalike domains, subdomain spoofing, and risky TLDs.</p>
+                <span class="option-link">Open URL Analyser →</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="glass-card section-card">
+            <div class="section-head">
+              <div>
+                <h2>Recent Activity</h2>
+                <p class="muted-text">Your latest real-time scans stored in SQLite</p>
+              </div>
+              <div class="section-head-actions">
+                <button id="demoScanBtn" class="btn btn-outline btn-sm">Run Demo Scan</button>
+                <button class="btn btn-ghost btn-sm" data-goto="history">View All History →</button>
+              </div>
+            </div>
+            <div id="recentActivityList" class="recent-list">
+              <!-- Populated dynamically from /api/stats -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ANALYSE MESSAGE VIEW -->
+        <section id="view-analyse-message" class="view">
+          <div class="page-header">
+            <h1>Analyse Suspicious Message</h1>
+            <p class="muted-text">Paste SMS, WhatsApp, or email text below for TF-IDF + Logistic Regression detection and word-level explanation.</p>
+          </div>
+
+          <div class="analyser-layout">
+            <div class="glass-card analyser-card">
+              <div class="field-group">
+                <label class="field-label">Message Channel</label>
+                <div class="channel-pills" role="group" aria-label="Message channel">
+                  <button type="button" class="pill-btn active" data-channel="auto">Auto Detect</button>
+                  <button type="button" class="pill-btn" data-channel="sms">SMS</button>
+                  <button type="button" class="pill-btn" data-channel="whatsapp">WhatsApp</button>
+                  <button type="button" class="pill-btn" data-channel="email">Email</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="messageInput" class="field-label">Message Content</label>
+                  <span id="messageCharCount" class="char-count">0 / 8,000</span>
+                </div>
+                <textarea
+                  id="messageInput"
+                  class="cyber-textarea"
+                  rows="7"
+                  maxlength="8000"
+                  placeholder="Example: URGENT: Your HDFC Bank account has been suspended due to incomplete KYC. Verify immediately at http://hdfc-kyc-update.top/login"
+                ></textarea>
+              </div>
+
+              <div id="messageError" class="inline-error hidden" role="alert"></div>
+
+              <div class="sample-chips-block">
+                <span class="sample-label">Try realistic samples:</span>
+                <div class="chips-wrap">
+                  <button type="button" class="sample-chip" data-sample-msg="bank_kyc">Bank KYC Scam</button>
+                  <button type="button" class="sample-chip" data-sample-msg="parcel_fee">Parcel Customs Phish</button>
+                  <button type="button" class="sample-chip" data-sample-msg="whatsapp_hr">WhatsApp Job Scam</button>
+                  <button type="button" class="sample-chip" data-sample-msg="m365_email">Microsoft 365 Phish</button>
+                  <button type="button" class="sample-chip" data-sample-msg="legit_otp">Legit Bank OTP</button>
+                  <button type="button" class="sample-chip" data-sample-msg="legit_chat">Safe Team Email</button>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" id="clearMessageBtn" class="btn btn-ghost">Clear</button>
+                <button type="button" id="analyseMessageBtn" class="btn btn-primary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  Analyse Message
+                </button>
+              </div>
+
+              <div id="messageLoading" class="scan-loader hidden" aria-live="polite">
+                <div class="scanner-bar"></div>
+                <span>Running TF-IDF vectorizer, Logistic Regression &amp; embedded link inspection...</span>
+              </div>
+            </div>
+
+            <aside class="glass-card tips-card">
+              <h3>What We Inspect</h3>
+              <ul class="check-list">
+                <li><strong>ML Text Classification:</strong> Evaluates n-gram vocabulary with Scikit-learn Logistic Regression.</li>
+                <li><strong>Manipulation Cues:</strong> Flags artificial urgency, suspension threats, prize bait, and credential requests.</li>
+                <li><strong>Embedded Links:</strong> Extracts and statically inspects any URLs inside the message without opening them.</li>
+                <li><strong>OTP Context Shield:</strong> Recognizes genuine bank warnings like <em>"Do NOT share this OTP"</em>.</li>
+              </ul>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 3. ANALYSE URL VIEW -->
+        <section id="view-analyse-url" class="view">
+          <div class="page-header">
+            <h1>Analyse Suspicious URL</h1>
+            <p class="muted-text">Inspect links safely before clicking. PhishGuard AI breaks down the true domain owner and flags deception.</p>
+          </div>
+
+          <div class="safety-banner glass-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <div>
+              <strong>Zero-Click Isolation Guarantee:</strong> Submitted URLs are analysed strictly as static text &amp; ML patterns. PhishGuard AI <u>never</u> connects to, fetches, or opens submitted links.
+            </div>
+          </div>
+
+          <div class="analyser-layout">
+            <div class="glass-card analyser-card">
+              <div class="field-group">
+                <label for="urlInput" class="field-label">Suspicious URL or Domain</label>
+                <div class="url-input-wrap">
+                  <span class="url-prefix-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  </span>
+                  <input
+                    id="urlInput"
+                    type="text"
+                    class="cyber-input mono"
+                    maxlength="2048"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="e.g. https://sbi.co.in.verify-kyc.xyz/auth/login"
+                  />
+                </div>
+              </div>
+
+              <div id="urlError" class="inline-error hidden" role="alert"></div>
+
+              <div class="sample-chips-block">
+                <span class="sample-label">Test sample links:</span>
+                <div class="chips-wrap">
+                  <button type="button" class="sample-chip" data-sample-url="subdomain_spoof">Subdomain Spoof</button>
+                  <button type="button" class="sample-chip" data-sample-url="typosquat">Brand Typosquat</button>
+                  <button type="button" class="sample-chip" data-sample-url="ip_trap">Raw IP Login</button>
+                  <button type="button" class="sample-chip" data-sample-url="at_trick">@ Obfuscation</button>
+                  <button type="button" class="sample-chip" data-sample-url="shortener">Shortened URL</button>
+                  <button type="button" class="sample-chip" data-sample-url="legit_github">Official GitHub</button>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" id="clearUrlBtn" class="btn btn-ghost">Clear</button>
+                <button type="button" id="analyseUrlBtn" class="btn btn-cyan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  Analyse URL
+                </button>
+              </div>
+
+              <div id="urlLoading" class="scan-loader hidden" aria-live="polite">
+                <div class="scanner-bar"></div>
+                <span>Computing character &amp; token TF-IDF features and inspecting domain anatomy...</span>
+              </div>
+            </div>
+
+            <aside class="glass-card tips-card">
+              <h3>URL Signals Checked</h3>
+              <ul class="check-list">
+                <li><strong>True Registered Domain:</strong> Separates fake brand subdomains from the actual domain owner.</li>
+                <li><strong>Typosquatting &amp; Homoglyphs:</strong> Catches lookalikes like <code>paypa1</code>, <code>amaz0n</code>, and <code>xn--</code> Punycode.</li>
+                <li><strong>Structural Traps:</strong> Detects raw IP hosts, <code>@</code> redirects, unencrypted <code>http://</code>, and risky TLDs.</li>
+                <li><strong>ML Character N-Grams:</strong> Scores token and substring patterns via Logistic Regression.</li>
+              </ul>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 4. RESULTS VIEW -->
+        <section id="view-results" class="view">
+          <div class="results-topbar">
+            <div class="results-nav-left">
+              <button id="resultsBackBtn" class="btn btn-ghost btn-sm">← Back</button>
+              <button id="resultsNewScanBtn" class="btn btn-outline btn-sm">Analyse Another</button>
+            </div>
+            <div class="results-nav-right">
+              <span id="resMetaBadge" class="meta-pill">Message • Auto</span>
+              <button id="copySafeReportBtn" class="btn btn-primary btn-sm">Copy Safe Report</button>
+            </div>
+          </div>
+
+          <!-- Top Verdict + Circular Risk Indicator -->
+          <div id="resultsHeroCard" class="glass-card results-hero">
+            <div class="gauge-wrap">
+              <svg class="risk-gauge" viewBox="0 0 160 160" aria-label="Risk score gauge">
+                <circle class="gauge-track" cx="80" cy="80" r="66" />
+                <circle id="gaugeProgress" class="gauge-progress" cx="80" cy="80" r="66" stroke-dasharray="414.69" stroke-dashoffset="414.69" />
+              </svg>
+              <div class="gauge-center">
+                <span id="resRiskScore" class="gauge-score">0</span>
+                <span class="gauge-out-of">/ 100</span>
+              </div>
+            </div>
+
+            <div class="verdict-info">
+              <div class="verdict-badges">
+                <span id="resRiskLevelBadge" class="risk-badge">Low Risk</span>
+                <span id="resMlConfidence" class="ml-pill">ML Probability: 0.0%</span>
+              </div>
+              <h1 id="resDetectionTitle" class="verdict-title">Likely Safe</h1>
+              <p id="resExplanation" class="verdict-explanation"></p>
+            </div>
+          </div>
+
+          <!-- Highlighted Suspicious Content -->
+          <div class="glass-card section-card">
+            <div class="section-head">
+              <div>
+                <h2>Highlighted Content &amp; Suspicious Words</h2>
+                <p class="muted-text">Highlighted words, phrases, or URL parts contributed to the risk assessment (links are never clickable).</p>
+              </div>
+            </div>
+            <div id="resHighlightedBox" class="highlighted-content"></div>
+            <div id="resHighlightLegend" class="highlight-legend"></div>
+          </div>
+
+          <!-- URL Anatomy Card (for URLs or embedded links) -->
+          <div id="resUrlAnatomyCard" class="glass-card section-card hidden">
+            <div class="section-head">
+              <div>
+                <h2>Static Link Anatomy (Zero-Click Breakdown)</h2>
+                <p class="muted-text">Always check the <strong>Real Registered Domain</strong>—attackers hide behind misleading subdomains.</p>
+              </div>
+            </div>
+            <div id="resUrlAnatomyBody" class="anatomy-grid"></div>
+          </div>
+
+          <!-- Reasons, Suspicious Elements, ML Features & Recommendations -->
+          <div class="results-two-col">
+            <div class="glass-card section-card">
+              <h2>Suspicious Elements &amp; Reasons</h2>
+              <div id="resSuspiciousTags" class="tags-wrap"></div>
+              <ul id="resReasonsList" class="reasons-list"></ul>
+
+              <div class="ml-features-box">
+                <h3>Top TF-IDF + Logistic Regression Signals</h3>
+                <div id="resMlFeatures" class="ml-features-list"></div>
+              </div>
+            </div>
+
+            <div class="glass-card section-card">
+              <h2>Safety Recommendations</h2>
+              <ul id="resRecommendationsList" class="recs-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. HISTORY VIEW -->
+        <section id="view-history" class="view">
+          <div class="page-header history-header">
+            <div>
+              <h1>Analysis History</h1>
+              <p class="muted-text">All past message and URL scans persisted in SQLite. Click any entry to reopen its full explanation.</p>
+            </div>
+            <button id="clearHistoryBtn" class="btn btn-danger-outline btn-sm">Clear History</button>
+          </div>
+
+          <div class="glass-card section-card">
+            <div class="history-controls">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="historySearchInput" type="text" placeholder="Search analysed text or verdict..." />
+              </div>
+              <div class="filter-group">
+                <select id="historyTypeFilter" class="cyber-select" aria-label="Filter by type">
+                  <option value="">All Types</option>
+                  <option value="message">Messages</option>
+                  <option value="url">URLs</option>
+                </select>
+                <select id="historyRiskFilter" class="cyber-select" aria-label="Filter by risk level">
+                  <option value="">All Risk Levels</option>
+                  <option value="High Risk">High Risk</option>
+                  <option value="Medium Risk">Medium Risk</option>
+                  <option value="Low Risk">Low Risk</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Type</th>
+                    <th>Content Preview (Safe)</th>
+                    <th>Score</th>
+                    <th>Risk Level</th>
+                    <th>Detection Result</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <!-- Populated dynamically from /api/history -->
+                </tbody>
+              </table>
+            </div>
+            <div id="historyEmptyState" class="empty-state hidden">
+              <p>No analysis records match your filter yet. Run a Message or URL scan to populate your history.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. SECURITY AWARENESS VIEW -->
+        <section id="view-awareness" class="view">
+          <div class="page-header">
+            <h1>Security Awareness Hub</h1>
+            <p class="muted-text">Learn how modern phishing works, examine real-world scam examples, and test your instincts with our interactive quiz.</p>
+          </div>
+
+          <div class="awareness-tabs" role="tablist">
+            <button class="tab-btn active" data-tab="articles">Awareness Articles</button>
+            <button class="tab-btn" data-tab="examples">Phishing Examples</button>
+            <button class="tab-btn" data-tab="quiz">Interactive Quiz</button>
+          </div>
+
+          <!-- Tab 1: Articles -->
+          <div id="tab-articles" class="tab-panel active">
+            <div id="articlesGrid" class="articles-grid"></div>
+          </div>
+
+          <!-- Tab 2: Examples -->
+          <div id="tab-examples" class="tab-panel">
+            <div id="examplesGrid" class="examples-grid"></div>
+          </div>
+
+          <!-- Tab 3: Interactive Quiz -->
+          <div id="tab-quiz" class="tab-panel">
+            <div class="glass-card quiz-card">
+              <div id="quizContainer"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. ABOUT PROJECT VIEW -->
+        <section id="view-about" class="view">
+          <div class="page-header">
+            <h1>About PhishGuard AI</h1>
+            <p class="muted-text">Hackathon-ready explainable cybersecurity architecture built with Python Flask, Scikit-learn, and SQLite.</p>
+          </div>
+
+          <div class="about-grid">
+            <div class="glass-card section-card">
+              <h2>How Explainable Detection Works</h2>
+              <div class="pipeline-steps">
+                <div class="pipe-step">
+                  <span class="pipe-num">01</span>
+                  <div>
+                    <strong>Safe Input &amp; Static Parsing</strong>
+                    <p>Validates SMS, WhatsApp, email, or URL inputs. Links are defanged and dissected statically—never visited or fetched.</p>
+                  </div>
+                </div>
+                <div class="pipe-step">
+                  <span class="pipe-num">02</span>
+                  <div>
+                    <strong>TF-IDF Feature Extraction</strong>
+                    <p>Converts text into weighted word/bigram vectors and converts URLs into token + character n-gram vectors.</p>
+                  </div>
+                </div>
+                <div class="pipe-step">
+                  <span class="pipe-num">03</span>
+                  <div>
+                    <strong>Logistic Regression + Heuristics</strong>
+                    <p>Computes phishing probability, extracts local feature weights, and merges them with brand-spoofing &amp; cue detectors.</p>
+                  </div>
+                </div>
+                <div class="pipe-step">
+                  <span class="pipe-num">04</span>
+                  <div>
+                    <strong>SQLite Logging &amp; Visual Explanation</strong>
+                    <p>Persists results in SQLite and highlights exact suspicious spans, reasons, and tailored safety advice.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card section-card">
+              <h2>Measured ML Model Performance</h2>
+              <p class="muted-text" style="margin-bottom: 1rem;">Real 5-fold stratified cross-validation metrics from our trained Scikit-learn pipelines:</p>
+              <div id="aboutModelMetrics" class="model-metrics-grid">
+                Loading model metrics...
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card section-card" style="margin-top: 1.5rem;">
+            <h2>Technology Stack</h2>
+            <div class="tech-grid">
+              <div class="tech-chip"><span>HTML5 &amp; CSS3</span><small>Glassmorphism &amp; Responsive UI</small></div>
+              <div class="tech-chip"><span>Vanilla JavaScript</span><small>SPA Navigation &amp; SVG Gauges</small></div>
+              <div class="tech-chip"><span>Python Flask</span><small>REST API &amp; Input Validation</small></div>
+              <div class="tech-chip"><span>Scikit-learn</span><small>TF-IDF + Logistic Regression</small></div>
+              <div class="tech-chip"><span>SQLite</span><small>Persistent Scan History &amp; Stats</small></div>
+              <div class="tech-chip"><span>Explainable AI</span><small>Local Coef Attribution &amp; URL Anatomy</small></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
