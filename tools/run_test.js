@@ -222,7 +222,14 @@ function main() {
   const precision = (tp + fp) ? (tp / (tp + fp) * 100).toFixed(1) : '0.0';
   const recall = (tp + fn) ? (tp / (tp + fn) * 100).toFixed(1) : '0.0';
 
+  const isPlaceholder = rows.some(
+    (r) => String(r.source || '').toUpperCase() === 'PLACEHOLDER' || String(r.text || '').includes('[PLACEHOLDER]')
+  ) || rows.length < 100;
+
   console.log('\n=== PhishLens Held-Out Test Results ===');
+  if (isPlaceholder) {
+    console.warn('WARNING: PLACEHOLDER DATA - NOT A BENCHMARK (fewer than 300 rows/class or placeholder source).');
+  }
   console.log(`Dataset  : data/test_set.csv (${total} rows)`);
   console.log(`Threshold: score >= ${THRESHOLD}`);
   console.log(`Accuracy : ${accuracy}% (${tp + tn}/${total})`);

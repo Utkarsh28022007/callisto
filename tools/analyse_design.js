@@ -234,8 +234,15 @@ function main() {
   const missingTlds = Array.from(missingTldCounts.entries())
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
+  const isPlaceholder = rows.some(
+    (r) => String(r.source || '').toUpperCase() === 'PLACEHOLDER' || String(r.text || '').includes('[PLACEHOLDER]')
+  ) || rows.length < 300;
+
   const lines = [];
   lines.push('=== PhishLens Design Set Analysis (Read-Only) ===');
+  if (isPlaceholder) {
+    lines.push('WARNING: PLACEHOLDER DATA - NOT A BENCHMARK (supply >= 300 rows/class via tools/split_dataset.js).');
+  }
   lines.push(`Dataset: data/design_set.csv (${total} rows)`);
   lines.push(`Threshold: score >= ${THRESHOLD}`);
   lines.push('');

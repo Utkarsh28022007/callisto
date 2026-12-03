@@ -302,5 +302,49 @@ runTest('Scoring combos, safeNoLinkNoCred, clamping 0-100, and sorting by abs(po
   }
 });
 
+// 7. Phase 2 tools: redact_pii.js and split_dataset.js
+const { redactPii } = require('./redact_pii.js');
+const { splitDataset, normalizeText } = require('./split_dataset.js');
+
+runTest('Phase 2 redactPii masks phone, email, OTP, acct, PAN/Aadhaar, name, ID while keeping URLs & generic greetings', () => {
+  const raw = 'Hi Rahul, Dear customer, call +91 9876543210 or help@bank.com. OTP 482910 for A/c XX4821 PAN ABCDE1234F Ref #INV-4092 at https://hdfc-verify.xyz/login';
+  const red = redactPii(raw, engine.extractUrls);
+  assert.ok(red.includes('Hi <NAME>,'), `Expected <NAME>, got: ${red}`);
+  assert.ok(red.includes('Dear customer'), 'Should preserve generic greeting');
+  assert.ok(red.includes('<PHONE>'));
+  assert.ok(red.includes('<EMAIL>'));
+  assert.ok(red.includes('OTP <OTP>'));
+  assert.ok(red.includes('<ACCT>'));
+  assert.ok(red.includes('<ID>'));
+  assert.ok(red.includes('https://hdfc-verify.xyz/login'), 'Should preserve URL intact');
+});
+
+runTest('Phase 2 splitDataset stratifies 60/20/20, deduplicates, and rejects overlaps with samples.js', () => {
+  const sampleRecords = [];
+  for (let i = 0; i < 10; i++) {
+    sampleRecords.push({ text: `Phish msg ${i} https://bad-${i}.xyz`, label: 'phishing', source: 'synthetic_test' });
+    sampleRecords.push({ text: `Legit msg ${i} meeting at ${i} PM`, label: 'legit', source: 'synthetic_test' });
+  }
+  // Inject a duplicate and a samples.js overlap
+  sampleRecords.push({ text: '  phish msg 0   https://bad-0.xyz ', label: 'phishing', source: 'dup' });
+  sampleRecords.push({ text: engine.SAMPLES[0].text, label: 'phishing', source: 'overlap' });
+
+  const split = splitDataset(sampleRecords, { seed: 42, demoSamples: engine.SAMPLES });
+  assert.equal(split.counts.phishing, 10);
+  assert.equal(split.counts.legit, 10);
+  assert.equal(split.counts.skippedDup, 1);
+  assert.equal(split.counts.skippedDemoOverlap, 1);
+  assert.equal(split.design.length, 12); // 60% of 20
+  assert.equal(split.val.length, 4);     // 20% of 20
+  assert.equal(split.test.length, 4);    // 20% of 20
+  assert.equal(split.isPlaceholder, true); // < 300 per class
+
+  const normSets = [split.design, split.val, split.test].map((arr) => new Set(arr.map((r) => normalizeText(r.text))));
+  normSets[0].forEach((t) => {
+    assert.equal(normSets[1].has(t), false);
+    assert.equal(normSets[2].has(t), false);
+  });
+});
+
 console.log(`\nUnit tests complete: ${passed} passed, ${failed} failed (total ${passed + failed})`);
 if (failed > 0) process.exit(1);
