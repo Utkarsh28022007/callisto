@@ -1,0 +1,4 @@
+ml_training/datasets/
+__pycache__/
+*.pyc
+.DS_Store

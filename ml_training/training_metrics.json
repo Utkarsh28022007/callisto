@@ -1,0 +1,177 @@
+{
+  "totalUniqueRows": 24192,
+  "trainRows": 19353,
+  "testRows": 4839,
+  "testMetrics": {
+    "accuracyPct": 95.66,
+    "precisionPct": 91.32,
+    "recallPct": 94.68,
+    "f1Pct": 92.97,
+    "rocAuc": 0.9875,
+    "tn": 3240,
+    "fp": 132,
+    "fn": 78,
+    "tp": 1389
+  },
+  "perSource": {
+    "india_ham": {
+      "count": 273,
+      "accuracy_pct": 93.77
+    },
+    "india_scam": {
+      "count": 32,
+      "accuracy_pct": 100.0
+    },
+    "phishing_email": {
+      "count": 3503,
+      "accuracy_pct": 96.06
+    },
+    "uci_sms": {
+      "count": 1031,
+      "accuracy_pct": 94.67
+    }
+  },
+  "phishlens20OutOfDistribution": [
+    {
+      "id": "P01",
+      "label": "phishing",
+      "ml_prob": 0.966,
+      "ml_pred": "phishing",
+      "correct": true
+    },
+    {
+      "id": "P02",
+      "label": "phishing",
+      "ml_prob": 0.8521,
+      "ml_pred": "phishing",
+      "correct": true
+    },
+    {
+      "id": "P03",
+      "label": "phishing",
+      "ml_prob": 0.936,
+      "ml_pred": "phishing",
+      "correct": true
+    },
+    {
+      "id": "P04",
+      "label": "phishing",
+      "ml_prob": 0.8239,
+      "ml_pred": "phishing",
+      "correct": true
+    },
+    {
+      "id": "P05",
+      "label": "phishing",
+      "ml_prob": 0.7813,
+      "ml_pred": "phishing",
+      "correct": true
+    },
+    {
+      "id": "P06",
+      "label": "phishing",
+      "ml_prob": 0.9688,
+      "ml_pred": "phishing",
+      "correct": true
+    },
+    {
+      "id": "P07",
+      "label": "phishing",
+      "ml_prob": 0.9995,
+      "ml_pred": "phishing",
+      "correct": true
+    },
+    {
+      "id": "P08",
+      "label": "phishing",
+      "ml_prob": 0.7406,
+      "ml_pred": "phishing",
+      "correct": true
+    },
+    {
+      "id": "P09",
+      "label": "phishing",
+      "ml_prob": 0.7221,
+      "ml_pred": "phishing",
+      "correct": true
+    },
+    {
+      "id": "P10",
+      "label": "phishing",
+      "ml_prob": 0.2244,
+      "ml_pred": "legit",
+      "correct": false
+    },
+    {
+      "id": "L01",
+      "label": "legit",
+      "ml_prob": 0.8965,
+      "ml_pred": "phishing",
+      "correct": false
+    },
+    {
+      "id": "L02",
+      "label": "legit",
+      "ml_prob": 0.8508,
+      "ml_pred": "phishing",
+      "correct": false
+    },
+    {
+      "id": "L03",
+      "label": "legit",
+      "ml_prob": 0.9962,
+      "ml_pred": "phishing",
+      "correct": false
+    },
+    {
+      "id": "L04",
+      "label": "legit",
+      "ml_prob": 0.873,
+      "ml_pred": "phishing",
+      "correct": false
+    },
+    {
+      "id": "L05",
+      "label": "legit",
+      "ml_prob": 0.0883,
+      "ml_pred": "legit",
+      "correct": true
+    },
+    {
+      "id": "L06",
+      "label": "legit",
+      "ml_prob": 0.1078,
+      "ml_pred": "legit",
+      "correct": true
+    },
+    {
+      "id": "L07",
+      "label": "legit",
+      "ml_prob": 0.9297,
+      "ml_pred": "phishing",
+      "correct": false
+    },
+    {
+      "id": "L08",
+      "label": "legit",
+      "ml_prob": 0.9456,
+      "ml_pred": "phishing",
+      "correct": false
+    },
+    {
+      "id": "L09",
+      "label": "legit",
+      "ml_prob": 0.1206,
+      "ml_pred": "legit",
+      "correct": true
+    },
+    {
+      "id": "L10",
+      "label": "legit",
+      "ml_prob": 0.055,
+      "ml_pred": "legit",
+      "correct": true
+    }
+  ],
+  "exportedWeightsBytes": 98219
+}
