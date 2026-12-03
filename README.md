@@ -149,9 +149,3 @@ PhishLens was evaluated on **20 labelled samples** (`10` phishing + `10` legitim
 
 ---
 
-## 7. Future Work
-
-- **Domain-Age & Reputation Lookup (opt-in mode):** Flag domains registered within the last 30 days and resolve shortener redirect chains via a privacy-preserving proxy or server lookup.
-- **Lightweight On-Device ML Layer:** Combine interpretable rule scores with a compact quantized text classifier (e.g., TF-IDF + logistic regression or WebAssembly/ONNX model) to catch polite BEC/invoice lures like `P09`.
-- **Browser Extension & Share-Sheet Integration:** Inline link-anatomy tooltips on webmail/WhatsApp Web and Android share-intent integration for instant SMS checks.
-- **Multilingual Expansion:** Expand localized phishing cue lexicons beyond English and Hinglish to Hindi (Devanagari), Tamil, Telugu, Bengali, Marathi, and other regional languages.
