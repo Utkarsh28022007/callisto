@@ -1,4 +1,5 @@
 === PhishLens Design Set Analysis (Read-Only) ===
+WARNING: PLACEHOLDER DATA - NOT A BENCHMARK (supply >= 300 rows/class via tools/split_dataset.js).
 Dataset: data/design_set.csv (6 rows)
 Threshold: score >= 30
 
