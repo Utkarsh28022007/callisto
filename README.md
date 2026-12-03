@@ -158,3 +158,44 @@ The built-in **20-sample hackathon suite** (`10` phishing + `10` legit in `sampl
 
 ---
 
+
+# Callisto - PhishGuard AI
+
+## About the Project
+
+Callisto - PhishGuard AI is a project focused on identifying and detecting potential phishing threats to improve online security.
+
+## Project Objectives
+
+- Identify suspicious URLs.
+- Help detect potential phishing websites.
+- Improve awareness about online security.
+- Support safer internet browsing.
+
+## Project Features
+
+- Phishing detection
+- Suspicious URL analysis
+- User-friendly interface
+- Website security awareness
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Utkarsh28022007/callisto.git
+```
+
+Open the project:
+
+```bash
+cd callisto
+code .
+```
+
+Follow the project's setup instructions to run it.
+
+## Contribution
+
+Contributions are welcome. Improvements to documentation, bug fixes, and new features can help make this project better.
