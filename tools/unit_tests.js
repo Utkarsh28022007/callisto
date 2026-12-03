@@ -346,5 +346,55 @@ runTest('Phase 2 splitDataset stratifies 60/20/20, deduplicates, and rejects ove
   });
 });
 
+// 8. Phase 3 tools: metrics.js (Wilson CI, confusion matrix, threshold sweep)
+const { wilsonCI, computeConfusionMetrics, thresholdSweep, sweepToCsv } = require('./metrics.js');
+
+runTest('Phase 3 wilsonCI computes exact bounds and handles edge proportions (0/n, n/n, 0/0)', () => {
+  const zero = wilsonCI(0, 10);
+  assert.equal(zero.rate, 0);
+  assert.equal(zero.low, 0);
+  assert.ok(zero.high > 0.25 && zero.high < 0.30, `Expected ~0.278 upper bound for 0/10, got ${zero.high}`);
+
+  const full = wilsonCI(10, 10);
+  assert.equal(full.rate, 1);
+  assert.equal(full.high, 1);
+  assert.ok(full.low > 0.70 && full.low < 0.75, `Expected ~0.722 lower bound for 10/10, got ${full.low}`);
+
+  const nineteen = wilsonCI(19, 20);
+  assert.ok(Math.abs(nineteen.rate - 0.95) < 1e-9);
+  assert.ok(nineteen.low > 0.75 && nineteen.low < 0.78);
+  assert.ok(nineteen.high > 0.985 && nineteen.high <= 1);
+
+  const empty = wilsonCI(0, 0);
+  assert.equal(empty.defined, false);
+});
+
+runTest('Phase 3 computeConfusionMetrics and thresholdSweep produce 101 thresholds (0..100)', () => {
+  const rows = [
+    { label: 'phishing' },
+    { label: 'phishing' },
+    { label: 'legit' },
+    { label: 'legit' }
+  ];
+  const results = [{ score: 80 }, { score: 20 }, { score: 40 }, { score: 5 }];
+  const m = computeConfusionMetrics(rows, results, 30);
+  assert.equal(m.tp, 1);
+  assert.equal(m.fn, 1);
+  assert.equal(m.fp, 1);
+  assert.equal(m.tn, 1);
+  assert.ok(Math.abs(m.accuracy.rate - 0.5) < 1e-9);
+  assert.ok(Math.abs(m.precision.rate - 0.5) < 1e-9);
+  assert.ok(Math.abs(m.recall.rate - 0.5) < 1e-9);
+  assert.ok(Math.abs(m.fpr.rate - 0.5) < 1e-9);
+  assert.ok(Math.abs(m.f1.rate - 0.5) < 1e-9);
+
+  const sweep = thresholdSweep(rows, results, 0, 100, 1);
+  assert.equal(sweep.length, 101);
+  assert.equal(sweep[0].tp + sweep[0].fp, 4);
+  assert.equal(sweep[100].tp + sweep[100].fp, 0);
+  const csvLines = sweepToCsv(sweep).trim().split('\n');
+  assert.equal(csvLines.length, 102);
+});
+
 console.log(`\nUnit tests complete: ${passed} passed, ${failed} failed (total ${passed + failed})`);
 if (failed > 0) process.exit(1);

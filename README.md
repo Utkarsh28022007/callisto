@@ -83,20 +83,29 @@ $$\text{score} = \text{clamp}_{0}^{100}\!\left(\sum \text{unique rules} + \text{
 
 ---
 
-## 5. Real Evaluation Results & Honest Failure Analysis
+## 5. Evaluation & Demo Suite Results
 
-PhishLens was evaluated on **20 labelled samples** (`10` phishing + `10` legitimate in `samples.js`) authored before tuning, using `score >= 30` as the phishing threshold:
+> **Headline Benchmark Status — `PLACEHOLDER DATA - NOT A BENCHMARK`:** Headline benchmark accuracy, precision, recall, F1, FPR, and 95% Wilson confidence intervals require a real labelled held-out test set (`>= 300` messages/class prepared via `tools/build_dataset.md` and `tools/split_dataset.js`). Because no external labelled corpus has been supplied yet, real held-out test metrics are marked **`PLACEHOLDER DATA - NOT A BENCHMARK`** (see [DATA_EVALUATION.md](DATA_EVALUATION.md) and the statistical sweep report in [tools/report.html](tools/report.html)).
 
-| Metric | Measured Result |
-|---|---|
-| **Samples** | `20` (10 phishing, 10 legit) |
-| **True Positives (TP)** | `9` |
-| **True Negatives (TN)** | `10` |
-| **False Positives (FP)** | `0` |
-| **False Negatives (FN)** | `1` |
-| **Accuracy** | **95.0%** (`19 / 20`) |
-| **Precision** | **100.0%** (`9 / 9`) |
-| **Recall** | **90.0%** (`9 / 10`) |
+### Placeholder Split & Sweep Summary (`tools/metrics.js`, `PLACEHOLDER DATA - NOT A BENCHMARK`)
+
+- **`data/design_set.csv` (`6` placeholder rows, `score >= 30`):** Accuracy `66.7%` (`4/6`, 95% Wilson CI `30.0%-90.3%`), Precision `100.0%` (`1/1`, CI `20.7%-100.0%`), Recall `33.3%` (`1/3`, CI `6.1%-79.2%`), FPR `0.0%` (`0/3`, CI `0.0%-56.1%`), F1 `50.0%` (`TP=1, FP=0, TN=3, FN=2`).
+- **`data/val_set.csv`:** Missing until a real combined dataset is split with `node tools/split_dataset.js` (`tools/metrics.js` fell back to `data/design_set.csv` for its `0..100` preview sweep in `tools/threshold_sweep.csv` and `tools/report.html`).
+- **`data/test_set.csv`:** `4` placeholder rows sealed until final Phase 6 rule freeze (`tools/run_test.js`).
+
+### Demo Suite Results (`samples.js`, 20 samples — demo suite, not a benchmark)
+
+The built-in **20-sample hackathon suite** (`10` phishing + `10` legit in `samples.js`) is a **demo suite, not a benchmark**. At `score >= 30`:
+
+| Metric | Demo Suite Result (`samples.js`, `n=20`) | 95% Wilson CI |
+|---|---:|---:|
+| **True Positives / False Negatives** | `TP = 9`, `FN = 1` | — |
+| **True Negatives / False Positives** | `TN = 10`, `FP = 0` | — |
+| **Accuracy** | **95.0%** (`19 / 20`) | `76.4%–99.1%` |
+| **Precision** | **100.0%** (`9 / 9`) | `70.1%–100.0%` |
+| **Recall** | **90.0%** (`9 / 10`) | `59.6%–98.2%` |
+| **False-Positive Rate** | **0.0%** (`0 / 10`) | `0.0%–27.8%` |
+| **F1 Score** | **94.7%** | — |
 
 ### Complete Sample Breakdown
 

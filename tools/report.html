@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:;">
+<title>PhishLens Evaluation Report</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #0b1220; color: #e2e8f0; margin: 0; padding: 24px; line-height: 1.5; }
+  main { max-width: 980px; margin: 0 auto; }
+  .banner { padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; border: 1px solid; }
+  .banner.warn { background: #3b1d0f; border-color: #f59e0b; color: #fde68a; }
+  .banner.ok { background: #0f2e22; border-color: #10b981; color: #a7f3d0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+  .card { background: #111927; border: 1px solid #243044; border-radius: 8px; padding: 14px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin: 20px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; background: #111927; }
+  th, td { padding: 8px 10px; border: 1px solid #243044; text-align: left; font-size: 14px; }
+  th { background: #182336; }
+  code { background: #1e293b; padding: 2px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PhishLens Statistical Evaluation Report</h1>
+  <div class="banner warn">
+    Status: PLACEHOLDER DATA - NOT A BENCHMARK — Sweep Source: <code>data/design_set.csv (fallback; val_set.csv missing)</code> (n = 6)
+  </div>
+
+  <h2>Metrics at Threshold &ge; 30 (data/design_set.csv (fallback; val_set.csv missing))</h2>
+  <div class="cards">
+    <div class="card"><strong>Accuracy</strong><div>66.7% (4/6, 95% CI 30.0%-90.3%)</div></div>
+    <div class="card"><strong>Precision</strong><div>100.0% (1/1, 95% CI 20.7%-100.0%)</div></div>
+    <div class="card"><strong>Recall (TPR)</strong><div>33.3% (1/3, 95% CI 6.1%-79.2%)</div></div>
+    <div class="card"><strong>FPR</strong><div>0.0% (0/3, 95% CI 0.0%-56.1%)</div></div>
+    <div class="card"><strong>F1 Score</strong><div>50.0%</div></div>
+    <div class="card"><strong>Confusion Matrix</strong><div>TP=1, FP=0, TN=3, FN=2</div></div>
+  </div>
+
+  <h2>Threshold Sweep Curves (0..100, step 1; Sweep ROC AUC = 1.000)</h2>
+  <div class="charts">
+    <div><h3>Precision / Recall Curve</h3><svg viewBox="0 0 420 300" width="420" height="300" role="img" aria-label="Precision-Recall Curve (Thresholds 0 to 100)">
+    <rect x="0" y="0" width="420" height="300" rx="8" fill="#111927"/>
+    
+      <line x1="48" y1="258.0" x2="400" y2="258.0" stroke="#2a3548" stroke-width="1"/>
+      <line x1="48.0" y1="24" x2="48.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="262" fill="#9fb0c8" font-size="11" text-anchor="end">0%</text>
+      <text x="48.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">0%</text>
+    
+      <line x1="48" y1="199.5" x2="400" y2="199.5" stroke="#2a3548" stroke-width="1"/>
+      <line x1="136.0" y1="24" x2="136.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="203.5" fill="#9fb0c8" font-size="11" text-anchor="end">25%</text>
+      <text x="136.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">25%</text>
+    
+      <line x1="48" y1="141.0" x2="400" y2="141.0" stroke="#2a3548" stroke-width="1"/>
+      <line x1="224.0" y1="24" x2="224.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="145" fill="#9fb0c8" font-size="11" text-anchor="end">50%</text>
+      <text x="224.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">50%</text>
+    
+      <line x1="48" y1="82.5" x2="400" y2="82.5" stroke="#2a3548" stroke-width="1"/>
+      <line x1="312.0" y1="24" x2="312.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="86.5" fill="#9fb0c8" font-size="11" text-anchor="end">75%</text>
+      <text x="312.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">75%</text>
+    
+      <line x1="48" y1="24.0" x2="400" y2="24.0" stroke="#2a3548" stroke-width="1"/>
+      <line x1="400.0" y1="24" x2="400.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="28" fill="#9fb0c8" font-size="11" text-anchor="end">100%</text>
+      <text x="400.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">100%</text>
+    
+    <rect x="48" y="24" width="352" height="234" fill="none" stroke="#475569" stroke-width="1.2"/>
+    
+    <polyline fill="none" stroke="#38bdf8" stroke-width="2.4" points="400.0,141.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 400.0,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 282.7,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0 165.3,24.0"/>
+    <circle cx="165.3" cy="24.0" r="5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+       <text x="173.3" y="36" fill="#fbbf24" font-size="11" font-weight="600">T=30 (33.3%, 100.0%)</text>
+    <text x="224" y="294" fill="#cbd5e1" font-size="12" text-anchor="middle">Recall (Sensitivity)</text>
+    <text x="14" y="141" fill="#cbd5e1" font-size="12" text-anchor="middle" transform="rotate(-90 14 141)">Precision</text>
+  </svg></div>
+    <div><h3>ROC-Style Curve (TPR vs FPR)</h3><svg viewBox="0 0 420 300" width="420" height="300" role="img" aria-label="ROC-Style Curve (TPR vs FPR, Thresholds 0 to 100)">
+    <rect x="0" y="0" width="420" height="300" rx="8" fill="#111927"/>
+    
+      <line x1="48" y1="258.0" x2="400" y2="258.0" stroke="#2a3548" stroke-width="1"/>
+      <line x1="48.0" y1="24" x2="48.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="262" fill="#9fb0c8" font-size="11" text-anchor="end">0%</text>
+      <text x="48.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">0%</text>
+    
+      <line x1="48" y1="199.5" x2="400" y2="199.5" stroke="#2a3548" stroke-width="1"/>
+      <line x1="136.0" y1="24" x2="136.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="203.5" fill="#9fb0c8" font-size="11" text-anchor="end">25%</text>
+      <text x="136.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">25%</text>
+    
+      <line x1="48" y1="141.0" x2="400" y2="141.0" stroke="#2a3548" stroke-width="1"/>
+      <line x1="224.0" y1="24" x2="224.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="145" fill="#9fb0c8" font-size="11" text-anchor="end">50%</text>
+      <text x="224.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">50%</text>
+    
+      <line x1="48" y1="82.5" x2="400" y2="82.5" stroke="#2a3548" stroke-width="1"/>
+      <line x1="312.0" y1="24" x2="312.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="86.5" fill="#9fb0c8" font-size="11" text-anchor="end">75%</text>
+      <text x="312.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">75%</text>
+    
+      <line x1="48" y1="24.0" x2="400" y2="24.0" stroke="#2a3548" stroke-width="1"/>
+      <line x1="400.0" y1="24" x2="400.0" y2="258" stroke="#2a3548" stroke-width="1"/>
+      <text x="40" y="28" fill="#9fb0c8" font-size="11" text-anchor="end">100%</text>
+      <text x="400.0" y="274" fill="#9fb0c8" font-size="11" text-anchor="middle">100%</text>
+    
+    <rect x="48" y="24" width="352" height="234" fill="none" stroke="#475569" stroke-width="1.2"/>
+    <line x1="48.0" y1="258.0" x2="400.0" y2="24.0" stroke="#64748b" stroke-dasharray="4 4" stroke-width="1.2"/>
+    <polyline fill="none" stroke="#34d399" stroke-width="2.4" points="400.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,24.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,102.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,180.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0 48.0,258.0"/>
+    <circle cx="48.0" cy="180.0" r="5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+       <text x="56" y="172" fill="#fbbf24" font-size="11" font-weight="600">T=30 (0.0%, 33.3%)</text>
+    <text x="224" y="294" fill="#cbd5e1" font-size="12" text-anchor="middle">False Positive Rate (FPR)</text>
+    <text x="14" y="141" fill="#cbd5e1" font-size="12" text-anchor="middle" transform="rotate(-90 14 141)">True Positive Rate (Recall)</text>
+  </svg></div>
+  </div>
+
+  <h2>Sampled Threshold Operating Points</h2>
+  <table>
+    <thead><tr><th>Threshold</th><th>TP</th><th>FP</th><th>TN</th><th>FN</th><th>Accuracy (95% CI)</th><th>Precision</th><th>Recall</th><th>FPR</th><th>F1</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>0</td><td>3</td><td>3</td><td>0</td><td>0</td>
+        <td>50.0% [18.8%-81.2%]</td>
+        <td>50.0%</td>
+        <td>100.0%</td>
+        <td>100.0%</td>
+        <td>66.7%</td>
+      </tr><tr>
+        <td>10</td><td>3</td><td>0</td><td>3</td><td>0</td>
+        <td>100.0% [61.0%-100.0%]</td>
+        <td>100.0%</td>
+        <td>100.0%</td>
+        <td>0.0%</td>
+        <td>100.0%</td>
+      </tr><tr>
+        <td>20</td><td>2</td><td>0</td><td>3</td><td>1</td>
+        <td>83.3% [43.6%-97.0%]</td>
+        <td>100.0%</td>
+        <td>66.7%</td>
+        <td>0.0%</td>
+        <td>80.0%</td>
+      </tr><tr>
+        <td>30</td><td>1</td><td>0</td><td>3</td><td>2</td>
+        <td>66.7% [30.0%-90.3%]</td>
+        <td>100.0%</td>
+        <td>33.3%</td>
+        <td>0.0%</td>
+        <td>50.0%</td>
+      </tr><tr>
+        <td>40</td><td>1</td><td>0</td><td>3</td><td>2</td>
+        <td>66.7% [30.0%-90.3%]</td>
+        <td>100.0%</td>
+        <td>33.3%</td>
+        <td>0.0%</td>
+        <td>50.0%</td>
+      </tr><tr>
+        <td>50</td><td>1</td><td>0</td><td>3</td><td>2</td>
+        <td>66.7% [30.0%-90.3%]</td>
+        <td>100.0%</td>
+        <td>33.3%</td>
+        <td>0.0%</td>
+        <td>50.0%</td>
+      </tr><tr>
+        <td>60</td><td>0</td><td>0</td><td>3</td><td>3</td>
+        <td>50.0% [18.8%-81.2%]</td>
+        <td>N/A</td>
+        <td>0.0%</td>
+        <td>0.0%</td>
+        <td>0.0%</td>
+      </tr><tr>
+        <td>75</td><td>0</td><td>0</td><td>3</td><td>3</td>
+        <td>50.0% [18.8%-81.2%]</td>
+        <td>N/A</td>
+        <td>0.0%</td>
+        <td>0.0%</td>
+        <td>0.0%</td>
+      </tr><tr>
+        <td>90</td><td>0</td><td>0</td><td>3</td><td>3</td>
+        <td>50.0% [18.8%-81.2%]</td>
+        <td>N/A</td>
+        <td>0.0%</td>
+        <td>0.0%</td>
+        <td>0.0%</td>
+      </tr><tr>
+        <td>100</td><td>0</td><td>0</td><td>3</td><td>3</td>
+        <td>50.0% [18.8%-81.2%]</td>
+        <td>N/A</td>
+        <td>0.0%</td>
+        <td>0.0%</td>
+        <td>0.0%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Demo Suite (<code>samples.js</code>, 20 samples — demo suite, not a benchmark)</h2>
+  <table>
+    <thead><tr><th>Metric</th><th>Value &amp; 95% Wilson CI</th></tr></thead>
+    <tbody>
+      <tr><td>Accuracy</td><td>95.0% (19/20, 95% CI 76.4%-99.1%)</td></tr>
+      <tr><td>Precision</td><td>100.0% (9/9, 95% CI 70.1%-100.0%)</td></tr>
+      <tr><td>Recall</td><td>90.0% (9/10, 95% CI 59.6%-98.2%)</td></tr>
+      <tr><td>FPR</td><td>0.0% (0/10, 95% CI 0.0%-27.8%)</td></tr>
+      <tr><td>F1 Score</td><td>94.7%</td></tr>
+      <tr><td>Confusion Matrix</td><td>TP=9, FP=0, TN=10, FN=1</td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>
