@@ -126,11 +126,49 @@
     return blankRanges(text, ranges);
   }
 
+  var VISHING_MOBILE_RE = /(?:^|[^\d])((?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5})(?!\d)/g;
+  var VISHING_THREAT_RE = /\b(?:disconnect(?:ed|ion)?|power\s+cut|cut\s+off|suspend(?:ed|ing)?|suspension|block(?:ed|ing)?|deactivat(?:ed|ing|e|ion)|terminat(?:ed|ing|e|ion)|freeze|frozen|legal\s+action|arrest|warrant|police|penalt(?:y|ies)|unpaid\s+bill)\b/gi;
+
+  var CUE_LOCALES = {
+    en: {
+      code: 'en',
+      name: 'English',
+      status: 'active',
+      ruleIds: ['cred', 'kyc', 'urgency', 'threat', 'reward', 'payment', 'greeting', 'cta']
+    },
+    hinglish: {
+      code: 'hinglish',
+      name: 'Hinglish (Romanized Hindi)',
+      status: 'active',
+      ruleIds: ['hinglish']
+    },
+    hi_deva: {
+      code: 'hi_deva',
+      name: 'Hindi (Devanagari)',
+      status: 'stub',
+      note: 'Lexicon structure reserved for verified Devanagari phishing phrases (none added without corpus justification).',
+      categories: { cred: [], kyc: [], urgency: [], threat: [], reward: [], payment: [], greeting: [], cta: [] }
+    },
+    ta: {
+      code: 'ta',
+      name: 'Tamil',
+      status: 'stub',
+      note: 'Lexicon structure reserved for verified Tamil phishing phrases (none added without corpus justification).',
+      categories: { cred: [], kyc: [], urgency: [], threat: [], reward: [], payment: [], greeting: [], cta: [] }
+    }
+  };
+
+  function getCueLocale(code) {
+    return CUE_LOCALES[code] || null;
+  }
+
   /**
    * Scan message text for wording cues. Each category counts once and preserves match spans.
    */
-  function scanCues(text, urlSpans) {
+  function scanCues(text, urlSpans, options) {
     if (!text || typeof text !== 'string') return [];
+    var opts = options || {};
+    var flags = opts.flags || {};
     var scannable = stripSafetyAndUrls(text, urlSpans);
     var findings = [];
 
@@ -172,16 +210,63 @@
       }
     });
 
+    // Feature-flagged experimental check: vishing (10-digit mobile number + disconnection/threat)
+    if (flags.vishing) {
+      var phoneMatches = [];
+      var threatMatches = [];
+      var pm;
+      var pmRe = new RegExp(VISHING_MOBILE_RE.source, VISHING_MOBILE_RE.flags);
+      while ((pm = pmRe.exec(scannable)) !== null) {
+        var digitsOffset = pm[0].length - pm[1].length;
+        var pStart = pm.index + digitsOffset;
+        phoneMatches.push({
+          text: text.slice(pStart, pStart + pm[1].length),
+          start: pStart,
+          end: pStart + pm[1].length,
+          category: 'threat',
+          ruleId: 'vishing',
+          reason: 'Pairs an unverified 10-digit mobile callback number with disconnection or threat wording (vishing pattern).'
+        });
+      }
+      if (phoneMatches.length > 0) {
+        var tm;
+        var tmRe = new RegExp(VISHING_THREAT_RE.source, VISHING_THREAT_RE.flags);
+        while ((tm = tmRe.exec(scannable)) !== null) {
+          threatMatches.push({
+            text: text.slice(tm.index, tm.index + tm[0].length),
+            start: tm.index,
+            end: tm.index + tm[0].length,
+            category: 'threat',
+            ruleId: 'vishing',
+            reason: 'Pairs an unverified 10-digit mobile callback number with disconnection or threat wording (vishing pattern).'
+          });
+        }
+      }
+      if (phoneMatches.length > 0 && threatMatches.length > 0) {
+        findings.push({
+          id: 'vishing',
+          points: 15,
+          reason: 'Pairs an unverified 10-digit mobile callback number with disconnection or threat wording (vishing pattern).',
+          category: 'threat',
+          matches: phoneMatches.concat(threatMatches).slice(0, 4)
+        });
+      }
+    }
+
     return findings;
   }
 
   ns.scanCues = scanCues;
   ns.stripSafetyAndUrls = stripSafetyAndUrls;
+  ns.CUE_LOCALES = CUE_LOCALES;
+  ns.getCueLocale = getCueLocale;
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       scanCues: scanCues,
-      stripSafetyAndUrls: stripSafetyAndUrls
+      stripSafetyAndUrls: stripSafetyAndUrls,
+      CUE_LOCALES: CUE_LOCALES,
+      getCueLocale: getCueLocale
     };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

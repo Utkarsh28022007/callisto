@@ -445,5 +445,81 @@ runTest('Phase 4 scoring.js analyse supports opt-in calibratedRules while preser
   assert.equal(engine.analyse(msg).score, defRes.score, 'Default analyse() must remain unmodified');
 });
 
+// 10. Phase 5: brands.json registry (>= 20 Indian brands), per-brand tests, feature flags, localisation stubs
+runTest('Phase 5 brands.json loads cleanly, includes >= 20 Indian brands, and syncs with data.js', () => {
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'brands.json'), 'utf8'));
+  assert.ok(Array.isArray(raw) && raw.length >= 21);
+  const indianCount = raw.filter((b) => b.category !== 'education_custom').length;
+  assert.ok(indianCount >= 20, `Expected >= 20 Indian brands, got ${indianCount}`);
+  assert.deepEqual(Array.from(engine.BRANDS, (b) => b.id), raw.map((b) => b.id));
+});
+
+const brandsList = JSON.parse(fs.readFileSync(path.join(ROOT, 'brands.json'), 'utf8'));
+brandsList.forEach((brand) => {
+  runTest(`Phase 5 brand coverage (${brand.id}): trusted, subdomain, lookalike/homoglyph, mismatch`, () => {
+    const primaryDomain = brand.domains[0];
+    const primaryKeyword = brand.keywords[0];
+    const primaryMention = brand.mentions.find((m) => m.indexOf('.') === -1) || brand.mentions[0];
+
+    // 1. Trusted domain (or exact trusted host such as pay.google.com)
+    const trustedUrl = `https://${primaryDomain}/portal`;
+    const uTrusted = engine.analyseUrl(trustedUrl);
+    assert.ok(uTrusted.findings.some((f) => f.id === 'trusted'), `Expected trusted on ${trustedUrl}`);
+
+    // 2. Subdomain spoofing
+    const subSpoofUrl = `https://${primaryDomain}.verify-user.xyz/login`;
+    const uSub = engine.analyseUrl(subSpoofUrl);
+    assert.ok(uSub.findings.some((f) => f.id === 'brandSubdomain'), `Expected brandSubdomain on ${subSpoofUrl}`);
+
+    // 3. Look-alike / Cyrillic homoglyph on first character ('a'/'e'/'o'/'p'/'c' or hyphenated spoof)
+    const lookalikeHost = /\u0430|[aeopcyxikmhbt]/.test(primaryKeyword)
+      ? `${primaryKeyword.replace('a', '\u0430').replace('e', '\u0435').replace('o', '\u043e').replace('p', '\u0440').replace('c', '\u0441')}-secure.com`
+      : `${primaryKeyword}-verify.xyz`;
+    const uLook = engine.analyseUrl(`https://${lookalikeHost}/auth`);
+    assert.ok(uLook.findings.some((f) => f.id === 'brandLookalike'), `Expected brandLookalike on ${lookalikeHost}`);
+
+    // 4. Message brand mismatch
+    const mismatchMsg = `Notice from ${primaryMention}: review details at https://unrelated-site.example/check`;
+    const mRes = engine.analyse(mismatchMsg);
+    assert.ok(mRes.findings.some((f) => f.id === 'brandMismatch'), `Expected brandMismatch for "${mismatchMsg}"`);
+  });
+});
+
+runTest('Phase 5 dictionary word guard prevents false Delhivery lookalike on generic "delivery" domain', () => {
+  const generic = engine.analyseUrl('https://food-delivery.example/track');
+  assert.equal(generic.findings.some((f) => f.id === 'brandLookalike'), false);
+});
+
+runTest('Phase 5 feature flags: keywordStuffing & vishing remain OFF by default and fire when enabled', () => {
+  const stuffMsg = 'Open https://account-alert.support/validate or https://parcel-status.icu/pay';
+  const defStuff = engine.analyse(stuffMsg);
+  assert.equal(defStuff.findings.some((f) => f.id === 'keywordStuffing'), false);
+  const flagStuff = engine.analyse(stuffMsg, { flags: { keywordStuffing: true } });
+  assert.ok(flagStuff.findings.some((f) => f.id === 'keywordStuffing'));
+
+  // Trusted brand host must not be penalized as keywordStuffing
+  const trustedCheck = engine.analyseUrl('https://netbanking.hdfcbank.com/login', { flags: { keywordStuffing: true } });
+  assert.equal(trustedCheck.findings.some((f) => f.id === 'keywordStuffing'), false);
+
+  const vishMsg = 'Your electricity supply will be disconnected tonight. Call 9876543210 immediately.';
+  const defVish = engine.analyse(vishMsg);
+  assert.equal(defVish.findings.some((f) => f.id === 'vishing'), false);
+  const flagVish = engine.analyse(vishMsg, { flags: { vishing: true } });
+  assert.ok(flagVish.findings.some((f) => f.id === 'vishing'));
+
+  // Toll-free helpline or non-threat message must not trigger vishing
+  const benignPhone = engine.analyse('Your appointment is confirmed. Call 9876543210 to reschedule.', { flags: { vishing: true } });
+  assert.equal(benignPhone.findings.some((f) => f.id === 'vishing'), false);
+});
+
+runTest('Phase 5 localisation lexicon structure has active en/hinglish and empty hi_deva/ta stubs', () => {
+  assert.equal(engine.CUE_LOCALES.en.status, 'active');
+  assert.equal(engine.CUE_LOCALES.hinglish.status, 'active');
+  assert.equal(engine.CUE_LOCALES.hi_deva.status, 'stub');
+  assert.equal(engine.CUE_LOCALES.ta.status, 'stub');
+  Object.values(engine.CUE_LOCALES.hi_deva.categories).forEach((arr) => assert.equal(arr.length, 0));
+  Object.values(engine.CUE_LOCALES.ta.categories).forEach((arr) => assert.equal(arr.length, 0));
+});
+
 console.log(`\nUnit tests complete: ${passed} passed, ${failed} failed (total ${passed + failed})`);
 if (failed > 0) process.exit(1);

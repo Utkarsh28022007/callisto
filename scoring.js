@@ -21,6 +21,7 @@
   }
 
   var activeCalibratedRules = null;
+  var activeFeatureFlags = { keywordStuffing: false, vishing: false };
 
   /**
    * Optionally configure calibrated weights (opt-in; defaults remain unchanged).
@@ -31,6 +32,15 @@
 
   function getCalibratedRules() {
     return activeCalibratedRules;
+  }
+
+  function setFeatureFlags(flags) {
+    activeFeatureFlags = Object.assign({ keywordStuffing: false, vishing: false }, flags || {});
+    return activeFeatureFlags;
+  }
+
+  function getFeatureFlags() {
+    return Object.assign({}, activeFeatureFlags);
   }
 
   /**
@@ -143,11 +153,12 @@
       : (typeof opts.calibratedOn === 'number' ? opts.calibratedOn : null);
 
     var urlSpans = engine.extractUrls(source);
+    var activeFlags = Object.assign({}, activeFeatureFlags, opts.flags || {});
     var urls = [];
     var seenRawUrl = {};
 
     urlSpans.forEach(function (span) {
-      var parsed = engine.analyseUrl(span.raw);
+      var parsed = engine.analyseUrl(span.raw, { flags: activeFlags, brands: opts.brands });
       if (!parsed) return;
       parsed.span = { start: span.start, end: span.end };
       if (!seenRawUrl[parsed.raw]) {
@@ -156,9 +167,9 @@
       }
     });
 
-    var brandMentions = engine.findBrandMentions(source, urlSpans);
+    var brandMentions = engine.findBrandMentions(source, urlSpans, { brands: opts.brands });
     var brandMismatchFinding = engine.checkBrandMismatch(brandMentions, urls);
-    var cueFindings = engine.scanCues(source, urlSpans);
+    var cueFindings = engine.scanCues(source, urlSpans, { flags: activeFlags });
 
     var rawFindings = [];
     urls.forEach(function (u) {
@@ -257,6 +268,8 @@
   ns.getRiskLevel = getRiskLevel;
   ns.setCalibratedRules = setCalibratedRules;
   ns.getCalibratedRules = getCalibratedRules;
+  ns.setFeatureFlags = setFeatureFlags;
+  ns.getFeatureFlags = getFeatureFlags;
   root.analyse = analyse;
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -264,7 +277,9 @@
       analyse: analyse,
       getRiskLevel: getRiskLevel,
       setCalibratedRules: setCalibratedRules,
-      getCalibratedRules: getCalibratedRules
+      getCalibratedRules: getCalibratedRules,
+      setFeatureFlags: setFeatureFlags,
+      getFeatureFlags: getFeatureFlags
     };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

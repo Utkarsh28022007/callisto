@@ -8,7 +8,8 @@
   var ns = root.PhishLens = root.PhishLens || {};
 
   // Lazy accessor so CommonJS tests work even if modules load in any order
-  function getBrands() {
+  function getBrands(overrideBrands) {
+    if (Array.isArray(overrideBrands)) return overrideBrands;
     if (ns.BRANDS) return ns.BRANDS;
     if (typeof require === 'function') {
       return require('./data.js').BRANDS;
@@ -132,6 +133,8 @@
       if (tokNorm.indexOf(keyword) !== -1) {
         return { matched: true, dist: 0 };
       }
+      // Guard common English dictionary words from false fuzzy collisions (e.g. "delivery" vs "delhivery")
+      if (tokNorm === 'delivery' && keyword === 'delhivery') continue;
       var dist = levenshtein(tokNorm, keyword);
       var maxDist = keyword.length >= 5 ? 2 : 1;
       if (dist >= 1 && dist <= maxDist && Math.abs(tokNorm.length - keyword.length) <= maxDist) {
@@ -145,27 +148,27 @@
    * Check a parsed URL object for trusted brand domain, subdomain spoofing, or look-alike domain.
    * Mutates/augments urlObj with brandMatch metadata and returns newly discovered brand findings.
    */
-  function checkUrlBrand(urlObj) {
+  function checkUrlBrand(urlObj, options) {
     if (!urlObj || !urlObj.reg) return [];
 
-    var brands = getBrands();
+    var brands = getBrands(options && options.brands);
     var regDomainFn = getRegisteredDomainFn();
     var findings = [];
     var reg = urlObj.reg;
     var rawHost = urlObj.rawHost || urlObj.host || '';
     var asciiClean = !hasNonAscii(rawHost) && urlObj.host.indexOf('xn--') === -1;
 
-    // 1. Exact trusted registered-domain match
+    // 1. Exact trusted registered-domain or exact trusted-host match (e.g. pay.google.com)
     if (asciiClean) {
       for (var i = 0; i < brands.length; i++) {
         var b = brands[i];
-        if (b.domains.indexOf(reg) !== -1) {
+        if (b.domains.indexOf(reg) !== -1 || b.domains.indexOf(urlObj.host) !== -1) {
           urlObj.trustedBrandId = b.id;
           urlObj.trustedBrandName = b.name;
           findings.push({
             id: 'trusted',
             points: -20,
-            reason: 'Verified official domain for ' + b.name + ' (' + reg + ').'
+            reason: 'Verified official domain for ' + b.name + ' (' + (b.domains.indexOf(urlObj.host) !== -1 ? urlObj.host : reg) + ').'
           });
           return findings;
         }
@@ -250,9 +253,9 @@
   /**
    * Scan message text outside URL spans for mentioned brands.
    */
-  function findBrandMentions(text, urlSpans) {
+  function findBrandMentions(text, urlSpans, options) {
     if (!text) return [];
-    var brands = getBrands();
+    var brands = getBrands(options && options.brands);
     var masked = text;
 
     // Blank out URL character spans to preserve original indices

@@ -14,10 +14,16 @@ const { inspectSplitStatus } = require('./dataset_status.js');
 
 const ROOT = path.resolve(__dirname, '..');
 
-function loadEngine() {
+function loadEngine(opts = {}) {
+  const brandsFile = opts.brandsPath || path.join(ROOT, 'brands.json');
+  let customBrands = null;
+  if (fs.existsSync(brandsFile)) {
+    customBrands = JSON.parse(fs.readFileSync(brandsFile, 'utf8'));
+  }
   const ctx = {
     window: null,
     globalThis: null,
+    PHISHLENS_BRANDS: customBrands,
     console,
     URL,
     RegExp,

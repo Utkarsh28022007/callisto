@@ -1,55 +1,53 @@
 /**
  * PhishLens Reference Data: Trusted Brands & Educational Lessons
- * Edit BRANDS[5] ("Your University") to customize for your campus deployment.
+ * Canonical brand configuration lives in brands.json; inline fallback mirrors it for offline file:// use.
  */
 (function (root) {
   'use strict';
 
-  var BRANDS = [
-    {
-      id: 'hdfc',
-      name: 'HDFC Bank',
-      domains: ['hdfcbank.com'],
-      keywords: ['hdfcbank', 'hdfc'],
-      mentions: ['hdfc bank', 'hdfcbank', 'hdfc']
-    },
-    {
-      id: 'sbi',
-      name: 'SBI',
-      domains: ['sbi.co.in', 'onlinesbi.sbi'],
-      keywords: ['onlinesbi', 'sbi'],
-      mentions: ['state bank of india', 'onlinesbi', 'sbi']
-    },
-    {
-      id: 'amazon',
-      name: 'Amazon',
-      domains: ['amazon.in', 'amazon.com'],
-      keywords: ['amazon'],
-      mentions: ['amazon.in', 'amazon.com', 'amazon']
-    },
-    {
-      id: 'indiapost',
-      name: 'India Post',
-      domains: ['indiapost.gov.in'],
-      keywords: ['indiapost', 'speedpost'],
-      mentions: ['india post', 'indiapost', 'speed post']
-    },
-    {
-      id: 'paytm',
-      name: 'Paytm',
-      domains: ['paytm.com'],
-      keywords: ['paytm'],
-      mentions: ['paytm']
-    },
-    {
-      // Easy to customize for your university name and official .ac.in domain
-      id: 'youruni',
-      name: 'Your University',
-      domains: ['youruni.ac.in'],
-      keywords: ['youruni'],
-      mentions: ['your university', 'youruni']
-    }
+  var DEFAULT_BRANDS = [
+    { id: 'hdfc', name: 'HDFC Bank', category: 'bank', domains: ['hdfcbank.com'], keywords: ['hdfcbank', 'hdfc'], mentions: ['hdfc bank', 'hdfcbank', 'hdfc'] },
+    { id: 'sbi', name: 'SBI', category: 'bank', domains: ['sbi.co.in', 'onlinesbi.sbi'], keywords: ['onlinesbi', 'sbi'], mentions: ['state bank of india', 'onlinesbi', 'sbi'] },
+    { id: 'icici', name: 'ICICI Bank', category: 'bank', domains: ['icicibank.com'], keywords: ['icicibank', 'icici'], mentions: ['icici bank', 'icicibank', 'icici'] },
+    { id: 'axis', name: 'Axis Bank', category: 'bank', domains: ['axisbank.com'], keywords: ['axisbank'], mentions: ['axis bank', 'axisbank'] },
+    { id: 'kotak', name: 'Kotak Mahindra Bank', category: 'bank', domains: ['kotak.com', 'kotakbank.com'], keywords: ['kotakbank', 'kotak'], mentions: ['kotak mahindra', 'kotak bank', 'kotakbank', 'kotak'] },
+    { id: 'pnb', name: 'Punjab National Bank', category: 'bank', domains: ['pnbindia.in', 'netpnb.com'], keywords: ['pnbindia', 'netpnb', 'pnb'], mentions: ['punjab national bank', 'pnbindia', 'netpnb', 'pnb'] },
+    { id: 'paytm', name: 'Paytm', category: 'payment', domains: ['paytm.com'], keywords: ['paytm'], mentions: ['paytm'] },
+    { id: 'phonepe', name: 'PhonePe', category: 'payment', domains: ['phonepe.com'], keywords: ['phonepe'], mentions: ['phonepe', 'phone pe'] },
+    { id: 'gpay', name: 'Google Pay', category: 'payment', domains: ['pay.google.com', 'gpay.app'], keywords: ['googlepay', 'gpay'], mentions: ['google pay', 'gpay'] },
+    { id: 'bhim', name: 'BHIM UPI', category: 'payment', domains: ['bhimupi.org.in', 'npci.org.in'], keywords: ['bhimupi', 'npci'], mentions: ['bhim upi', 'bhimupi', 'npci'] },
+    { id: 'razorpay', name: 'Razorpay', category: 'payment', domains: ['razorpay.com'], keywords: ['razorpay'], mentions: ['razorpay'] },
+    { id: 'amazon', name: 'Amazon', category: 'ecommerce', domains: ['amazon.in', 'amazon.com'], keywords: ['amazon'], mentions: ['amazon.in', 'amazon.com', 'amazon'] },
+    { id: 'flipkart', name: 'Flipkart', category: 'ecommerce', domains: ['flipkart.com'], keywords: ['flipkart'], mentions: ['flipkart'] },
+    { id: 'myntra', name: 'Myntra', category: 'ecommerce', domains: ['myntra.com'], keywords: ['myntra'], mentions: ['myntra'] },
+    { id: 'indiapost', name: 'India Post', category: 'courier', domains: ['indiapost.gov.in'], keywords: ['indiapost', 'speedpost'], mentions: ['india post', 'indiapost', 'speed post'] },
+    { id: 'bluedart', name: 'Blue Dart', category: 'courier', domains: ['bluedart.com'], keywords: ['bluedart'], mentions: ['blue dart', 'bluedart'] },
+    { id: 'delhivery', name: 'Delhivery', category: 'courier', domains: ['delhivery.com'], keywords: ['delhivery'], mentions: ['delhivery'] },
+    { id: 'uidai', name: 'UIDAI', category: 'government', domains: ['uidai.gov.in'], keywords: ['uidai', 'myaadhaar'], mentions: ['uidai', 'myaadhaar'] },
+    { id: 'incometax', name: 'Income Tax India', category: 'government', domains: ['incometax.gov.in', 'incometaxindia.gov.in'], keywords: ['incometaxindia', 'incometax'], mentions: ['income tax department', 'incometaxindia', 'incometax.gov.in'] },
+    { id: 'epfo', name: 'EPFO', category: 'government', domains: ['epfindia.gov.in'], keywords: ['epfindia'], mentions: ['epfo', 'epfindia'] },
+    { id: 'youruni', name: 'Your University', category: 'education_custom', domains: ['youruni.ac.in'], keywords: ['youruni'], mentions: ['your university', 'youruni'] }
   ];
+
+  function loadInitialBrands() {
+    if (Array.isArray(root.PHISHLENS_BRANDS)) {
+      return root.PHISHLENS_BRANDS.slice();
+    }
+    if (typeof require === 'function' && typeof __dirname !== 'undefined') {
+      try {
+        var fs = require('fs');
+        var path = require('path');
+        var raw = fs.readFileSync(path.join(__dirname, 'brands.json'), 'utf8');
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (_err) {
+        // Fallback to DEFAULT_BRANDS when brands.json is unreadable
+      }
+    }
+    return DEFAULT_BRANDS.slice();
+  }
+
+  var BRANDS = loadInitialBrands();
 
   var LESSONS = {
     noHttps: {
@@ -201,14 +199,41 @@
       what: 'This link’s registered domain matches an official trusted domain in PhishLens’s verified brand list.',
       why: 'Checking the true registered domain confirms you are on the brand’s real site rather than an impersonator.',
       doInstead: 'Still verify the full message context—never share OTPs or credentials unless you initiated the action yourself.'
+    },
+    keywordStuffing: {
+      title: 'Multi-Word Bait Hostname Stuffing (Experimental Flag)',
+      what: 'The hostname stacks two or more urgency/account lure words such as account-alert or parcel-status.',
+      why: 'Attackers chain official-sounding nouns inside disposable domains because real brand domains are unavailable.',
+      doInstead: 'Look at the registered domain name itself rather than comforting combinations like parcel-status or secure-login.'
+    },
+    vishing: {
+      title: 'Personal Mobile Callback + Disconnection Threat (Experimental Flag)',
+      what: 'Pairs a 10-digit mobile number callback with disconnection, suspension, or legal threats.',
+      why: 'Official utilities and banks never ask you to call personal 10-digit mobile numbers to stop an urgent cut-off.',
+      doInstead: 'Look up your electricity board or bank helpline on an official bill or app—never dial mobile numbers from threat alerts.'
     }
   };
 
   var ns = root.PhishLens = root.PhishLens || {};
   ns.BRANDS = BRANDS;
   ns.LESSONS = LESSONS;
+  ns.setBrands = function (customBrands) {
+    if (Array.isArray(customBrands)) {
+      BRANDS = customBrands.slice();
+      ns.BRANDS = BRANDS;
+    }
+    return BRANDS;
+  };
+  ns.getBrands = function () {
+    return BRANDS;
+  };
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { BRANDS: BRANDS, LESSONS: LESSONS };
+    module.exports = {
+      BRANDS: BRANDS,
+      LESSONS: LESSONS,
+      setBrands: ns.setBrands,
+      getBrands: ns.getBrands
+    };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

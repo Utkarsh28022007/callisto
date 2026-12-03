@@ -1,0 +1,170 @@
+[
+  {
+    "id": "hdfc",
+    "name": "HDFC Bank",
+    "category": "bank",
+    "domains": ["hdfcbank.com"],
+    "keywords": ["hdfcbank", "hdfc"],
+    "mentions": ["hdfc bank", "hdfcbank", "hdfc"]
+  },
+  {
+    "id": "sbi",
+    "name": "SBI",
+    "category": "bank",
+    "domains": ["sbi.co.in", "onlinesbi.sbi"],
+    "keywords": ["onlinesbi", "sbi"],
+    "mentions": ["state bank of india", "onlinesbi", "sbi"]
+  },
+  {
+    "id": "icici",
+    "name": "ICICI Bank",
+    "category": "bank",
+    "domains": ["icicibank.com"],
+    "keywords": ["icicibank", "icici"],
+    "mentions": ["icici bank", "icicibank", "icici"]
+  },
+  {
+    "id": "axis",
+    "name": "Axis Bank",
+    "category": "bank",
+    "domains": ["axisbank.com"],
+    "keywords": ["axisbank"],
+    "mentions": ["axis bank", "axisbank"]
+  },
+  {
+    "id": "kotak",
+    "name": "Kotak Mahindra Bank",
+    "category": "bank",
+    "domains": ["kotak.com", "kotakbank.com"],
+    "keywords": ["kotakbank", "kotak"],
+    "mentions": ["kotak mahindra", "kotak bank", "kotakbank", "kotak"]
+  },
+  {
+    "id": "pnb",
+    "name": "Punjab National Bank",
+    "category": "bank",
+    "domains": ["pnbindia.in", "netpnb.com"],
+    "keywords": ["pnbindia", "netpnb", "pnb"],
+    "mentions": ["punjab national bank", "pnbindia", "netpnb", "pnb"]
+  },
+  {
+    "id": "paytm",
+    "name": "Paytm",
+    "category": "payment",
+    "domains": ["paytm.com"],
+    "keywords": ["paytm"],
+    "mentions": ["paytm"]
+  },
+  {
+    "id": "phonepe",
+    "name": "PhonePe",
+    "category": "payment",
+    "domains": ["phonepe.com"],
+    "keywords": ["phonepe"],
+    "mentions": ["phonepe", "phone pe"]
+  },
+  {
+    "id": "gpay",
+    "name": "Google Pay",
+    "category": "payment",
+    "domains": ["pay.google.com", "gpay.app"],
+    "keywords": ["googlepay", "gpay"],
+    "mentions": ["google pay", "gpay"]
+  },
+  {
+    "id": "bhim",
+    "name": "BHIM UPI",
+    "category": "payment",
+    "domains": ["bhimupi.org.in", "npci.org.in"],
+    "keywords": ["bhimupi", "npci"],
+    "mentions": ["bhim upi", "bhimupi", "npci"]
+  },
+  {
+    "id": "razorpay",
+    "name": "Razorpay",
+    "category": "payment",
+    "domains": ["razorpay.com"],
+    "keywords": ["razorpay"],
+    "mentions": ["razorpay"]
+  },
+  {
+    "id": "amazon",
+    "name": "Amazon",
+    "category": "ecommerce",
+    "domains": ["amazon.in", "amazon.com"],
+    "keywords": ["amazon"],
+    "mentions": ["amazon.in", "amazon.com", "amazon"]
+  },
+  {
+    "id": "flipkart",
+    "name": "Flipkart",
+    "category": "ecommerce",
+    "domains": ["flipkart.com"],
+    "keywords": ["flipkart"],
+    "mentions": ["flipkart"]
+  },
+  {
+    "id": "myntra",
+    "name": "Myntra",
+    "category": "ecommerce",
+    "domains": ["myntra.com"],
+    "keywords": ["myntra"],
+    "mentions": ["myntra"]
+  },
+  {
+    "id": "indiapost",
+    "name": "India Post",
+    "category": "courier",
+    "domains": ["indiapost.gov.in"],
+    "keywords": ["indiapost", "speedpost"],
+    "mentions": ["india post", "indiapost", "speed post"]
+  },
+  {
+    "id": "bluedart",
+    "name": "Blue Dart",
+    "category": "courier",
+    "domains": ["bluedart.com"],
+    "keywords": ["bluedart"],
+    "mentions": ["blue dart", "bluedart"]
+  },
+  {
+    "id": "delhivery",
+    "name": "Delhivery",
+    "category": "courier",
+    "domains": ["delhivery.com"],
+    "keywords": ["delhivery"],
+    "mentions": ["delhivery"]
+  },
+  {
+    "id": "uidai",
+    "name": "UIDAI",
+    "category": "government",
+    "domains": ["uidai.gov.in"],
+    "keywords": ["uidai", "myaadhaar"],
+    "mentions": ["uidai", "myaadhaar"]
+  },
+  {
+    "id": "incometax",
+    "name": "Income Tax India",
+    "category": "government",
+    "domains": ["incometax.gov.in", "incometaxindia.gov.in"],
+    "keywords": ["incometaxindia", "incometax"],
+    "mentions": ["income tax department", "incometaxindia", "incometax.gov.in"]
+  },
+  {
+    "id": "epfo",
+    "name": "EPFO",
+    "category": "government",
+    "domains": ["epfindia.gov.in"],
+    "keywords": ["epfindia"],
+    "mentions": ["epfo", "epfindia"]
+  },
+  {
+    "id": "youruni",
+    "name": "Your University",
+    "category": "education_custom",
+    "domains": ["youruni.ac.in"],
+    "keywords": ["youruni"],
+    "mentions": ["your university", "youruni"]
+  }
+]

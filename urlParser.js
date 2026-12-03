@@ -39,6 +39,15 @@
     'kyc', 'wallet', 'confirm', 'claim'
   ];
 
+  var HOST_STUFFING_TOKENS = [
+    'account', 'alert', 'parcel', 'status', 'secure', 'login',
+    'verify', 'validation', 'kyc', 'update', 'confirm', 'wallet',
+    'claim', 'refund', 'reward', 'billing', 'portal', 'support',
+    'service', 'unlock', 'suspend', 'blocked', 'delivery', 'pay'
+  ];
+
+  var STUFFING_COMPOUND_RE = /(?:account-?alert|parcel-?status|secure-?login|verify-?(?:kyc|account)|kyc-?update|billing-?portal|claim-?reward|delivery-?(?:status|update)|service-?(?:alert|restriction)|alert-?support)/;
+
   var IPV4_RE = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
   var CYRILLIC_RE = /[\u0400-\u04FF]/;
   var GREEK_RE = /[\u0370-\u03FF]/;
@@ -221,7 +230,8 @@
   /**
    * Parse and evaluate a single URL string without making any network requests.
    */
-  function analyseUrl(rawInput) {
+  function analyseUrl(rawInput, options) {
+    var opts = options || {};
     var cleaned = stripTrailingPunctuation((rawInput || '').trim());
     if (!cleaned) return null;
 
@@ -352,9 +362,29 @@
       brandChecker = require('./brandMatch.js').checkUrlBrand;
     }
     if (typeof brandChecker === 'function') {
-      var brandFindings = brandChecker(urlObj);
+      var brandFindings = brandChecker(urlObj, opts);
       if (brandFindings && brandFindings.length) {
         urlObj.findings = urlObj.findings.concat(brandFindings);
+      }
+    }
+
+    // Feature-flagged experimental check: hostname keyword stuffing (off by default)
+    var flags = opts.flags || {};
+    if (flags.keywordStuffing && !urlObj.trustedBrandId && !isIpHost(host)) {
+      var hostStem = host.indexOf('.') !== -1 ? host.split('.').slice(0, -1).join('.') : host;
+      var stemTokens = hostStem.split(/[-.]+/).filter(Boolean);
+      var stuffed = [];
+      stemTokens.forEach(function (tok) {
+        if (HOST_STUFFING_TOKENS.indexOf(tok) !== -1 && stuffed.indexOf(tok) === -1) {
+          stuffed.push(tok);
+        }
+      });
+      if (stuffed.length >= 2 || STUFFING_COMPOUND_RE.test(hostStem)) {
+        urlObj.findings.push({
+          id: 'keywordStuffing',
+          points: 12,
+          reason: 'Hostname combines multiple bait words (' + (stuffed.length >= 2 ? stuffed.join('-') : hostStem) + ') outside any verified domain.'
+        });
       }
     }
 
