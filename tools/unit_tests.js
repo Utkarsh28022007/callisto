@@ -396,5 +396,54 @@ runTest('Phase 3 computeConfusionMetrics and thresholdSweep produce 101 threshol
   assert.equal(csvLines.length, 102);
 });
 
+// 9. Phase 4 calibration: logistic regression, threshold selection, scoring.js opt-in weights
+const { fitLogisticRegression, selectThresholdLowFpr } = require('./calibrate.js');
+
+runTest('Phase 4 fitLogisticRegression assigns positive weight to phishing feature and negative to legit feature', () => {
+  const X = [
+    [1, 0], [1, 0], [1, 0], [1, 0],
+    [0, 1], [0, 1], [0, 1], [0, 1]
+  ];
+  const y = [1, 1, 1, 1, 0, 0, 0, 0];
+  const fit = fitLogisticRegression(X, y, { epochs: 500, lr: 0.5, lambda: 0.1 });
+  assert.ok(fit.weights[0] > 0.5, `Expected positive coef for phishing feature, got ${fit.weights[0]}`);
+  assert.ok(fit.weights[1] < -0.5, `Expected negative coef for legit feature, got ${fit.weights[1]}`);
+});
+
+runTest('Phase 4 selectThresholdLowFpr respects FPR <= 2% target and computes borderline rate', () => {
+  const rows = [
+    { label: 'phishing' }, { label: 'phishing' },
+    { label: 'legit' }, { label: 'legit' }, { label: 'legit' }
+  ];
+  const res = [{ score: 45 }, { score: 25 }, { score: 15 }, { score: 5 }, { score: 0 }];
+  const sweep = thresholdSweep(rows, res, 0, 100, 1);
+  const sel = selectThresholdLowFpr(sweep, rows, res.map((r) => r.score), 0.02);
+  assert.equal(sel.achievedTarget, true);
+  assert.ok(sel.metrics.fpr.rate <= 0.02);
+  assert.ok(sel.threshold >= 16 && sel.threshold <= 25);
+  assert.equal(sel.total, 5);
+  assert.ok(sel.borderlineRate >= 0 && sel.borderlineRate <= 1);
+});
+
+runTest('Phase 4 scoring.js analyse supports opt-in calibratedRules while preserving hand-picked defaults', () => {
+  const msg = 'Urgent KYC update at https://evil-bank.xyz';
+  const defRes = engine.analyse(msg);
+  assert.equal(defRes.calibrated, false);
+  assert.equal(defRes.threshold, 30);
+
+  const calRes = engine.analyse(msg, {
+    calibratedRules: {
+      trainedOnCount: 50,
+      threshold: 25,
+      weights: { urgency: 10, kyc: 10, riskyTld: 20 }
+    }
+  });
+  assert.equal(calRes.calibrated, true);
+  assert.equal(calRes.calibratedOn, 50);
+  assert.equal(calRes.threshold, 25);
+  assert.ok(calRes.findings.some((f) => f.id === 'urgency' && f.points === 10 && f.defaultPoints === 15));
+  assert.equal(engine.analyse(msg).score, defRes.score, 'Default analyse() must remain unmodified');
+});
+
 console.log(`\nUnit tests complete: ${passed} passed, ${failed} failed (total ${passed + failed})`);
 if (failed > 0) process.exit(1);

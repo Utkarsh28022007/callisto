@@ -20,12 +20,27 @@
     return ns;
   }
 
+  var activeCalibratedRules = null;
+
+  /**
+   * Optionally configure calibrated weights (opt-in; defaults remain unchanged).
+   */
+  function setCalibratedRules(cfg) {
+    activeCalibratedRules = cfg || null;
+  }
+
+  function getCalibratedRules() {
+    return activeCalibratedRules;
+  }
+
   /**
    * Determine risk level and colour token from clamped score (0-100).
    */
-  function getRiskLevel(score) {
-    if (score >= 60) return { level: 'High risk', levelColor: 'red' };
-    if (score >= 30) return { level: 'Suspicious', levelColor: 'amber' };
+  function getRiskLevel(score, threshold) {
+    var suspCut = typeof threshold === 'number' && !isNaN(threshold) ? threshold : 30;
+    var highCut = Math.min(90, Math.max(60, suspCut + 30));
+    if (score >= highCut) return { level: 'High risk', levelColor: 'red' };
+    if (score >= suspCut) return { level: 'Suspicious', levelColor: 'amber' };
     return { level: 'Low', levelColor: 'green' };
   }
 
@@ -111,10 +126,21 @@
 
   /**
    * Run full offline analysis pipeline on pasted message/link text.
+   * Accepts optional { weights, calibratedRules, threshold, useCalibrated } keeping
+   * original hand-picked weights and threshold=30 as the default.
    */
-  function analyse(text) {
+  function analyse(text, options) {
     var engine = getEngineModules();
+    var opts = options || {};
     var source = typeof text === 'string' ? text : '';
+    var calCfg = opts.calibratedRules || (opts.useCalibrated ? activeCalibratedRules : null);
+    var overrideWeights = opts.weights || (calCfg && calCfg.weights) || null;
+    var activeThreshold = typeof opts.threshold === 'number'
+      ? opts.threshold
+      : (calCfg && typeof calCfg.threshold === 'number' ? calCfg.threshold : 30);
+    var calibratedOn = (calCfg && typeof calCfg.trainedOnCount === 'number')
+      ? calCfg.trainedOnCount
+      : (typeof opts.calibratedOn === 'number' ? opts.calibratedOn : null);
 
     var urlSpans = engine.extractUrls(source);
     var urls = [];
@@ -156,11 +182,20 @@
       return entry;
     }).concat(adjustments);
 
+    if (overrideWeights) {
+      findings.forEach(function (f) {
+        if (Object.prototype.hasOwnProperty.call(overrideWeights, f.id)) {
+          f.defaultPoints = f.points;
+          f.points = Math.round(Number(overrideWeights[f.id]));
+        }
+      });
+    }
+
     var total = findings.reduce(function (acc, f) {
       return acc + f.points;
     }, 0);
     var score = Math.max(0, Math.min(100, total));
-    var levelInfo = getRiskLevel(score);
+    var levelInfo = getRiskLevel(score, activeThreshold);
 
     findings.sort(function (a, b) {
       var diff = Math.abs(b.points) - Math.abs(a.points);
@@ -208,6 +243,9 @@
       score: score,
       level: levelInfo.level,
       levelColor: levelInfo.levelColor,
+      threshold: activeThreshold,
+      calibrated: !!overrideWeights,
+      calibratedOn: calibratedOn,
       findings: findings,
       urls: urls,
       textHighlights: textHighlights,
@@ -217,12 +255,16 @@
 
   ns.analyse = analyse;
   ns.getRiskLevel = getRiskLevel;
+  ns.setCalibratedRules = setCalibratedRules;
+  ns.getCalibratedRules = getCalibratedRules;
   root.analyse = analyse;
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       analyse: analyse,
-      getRiskLevel: getRiskLevel
+      getRiskLevel: getRiskLevel,
+      setCalibratedRules: setCalibratedRules,
+      getCalibratedRules: getCalibratedRules
     };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);
