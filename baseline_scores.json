@@ -1,5 +1,6 @@
 {
-  "generatedAt": "2026-12-03T05:40:32.820Z",
+  "generatedAt": "2026-12-03T06:55:31.527Z",
+  "note": "Demo suite only (samples.js), NOT a real-world benchmark.",
   "threshold": 30,
   "metrics": {
     "total": 20,

@@ -20,7 +20,7 @@
       reason: 'Asks you to share, enter, or confirm sensitive credentials (OTP, PIN, CVV, password, or banking details).',
       patterns: [
         /\b(?:share|enter|confirm|verify|submit|provide|send|give|type|update|re-?enter|reply(?:\s+with)?|disclose)\b[^.!?\n]{0,45}\b(?:otp|one[- ]time\s+password|pin|m-?pin|atm\s*pin|cvv|cvc|password|passcode|card\s+details|debit\s+card|credit\s+card|net\s*banking|banking\s+details)\b/gi,
-        /\b(?:otp|pin|cvv|password|card\s+details|net\s*banking)\b[^.!?\n]{0,30}\b(?:required|needed|to\s+verify|to\s+confirm|to\s+update)\b/gi
+        /\b(?:otp|pin|cvv|password|card\s+details|banking\s+details|net\s*banking)\b[^.!?\n]{0,30}\b(?:required|needed|to\s+verify|to\s+confirm|to\s+update)\b/gi
       ]
     },
     {
@@ -30,7 +30,7 @@
       reason: 'Pressures you about KYC, PAN, or Aadhaar verification.',
       patterns: [
         /\b(?:e-?kyc|re-?kyc|kyc|know\s+your\s+customer)\b/gi,
-        /\b(?:pan|aadhaar|aadhar)\s+(?:card\s+)?(?:update|link|verification|verify|pending|expired?)\b/gi
+        /\b(?:pan|aadhaar|aadhar)\s+(?:card\s+)?(?:(?:is|has)\s+)?(?:update|link|verification|verify|pending|expir(?:e|ed|es|ing))\b/gi
       ]
     },
     {
@@ -39,7 +39,7 @@
       category: 'urgency',
       reason: 'Uses artificial urgency or time pressure to make you act quickly.',
       patterns: [
-        /\b(?:within\s+24\s+hours|within\s+\d+\s+hours?|immediately|urgently?|final\s+notice|act\s+now|suspended|suspension|blocked|expires?\s+today|tonight|last\s+warning|right\s+now)\b/gi
+        /\b(?:within\s+24\s+(?:hours?|hrs?)|within\s+\d+\s+(?:hours?|hrs?)|immediately|urgent(?:ly)?|final\s+notice|act\s+now|suspend(?:ed|ing)?|suspension|block(?:ed|ing)|expir(?:e|es|ed|ing)\s+today|tonight|last\s+warning|right\s+now)\b/gi
       ]
     },
     {
@@ -48,7 +48,7 @@
       category: 'urgency',
       reason: 'Threatens account closure, disconnection, penalties, or legal trouble.',
       patterns: [
-        /\b(?:legal\s+action|police|arrest|warrant|account\s+closure|account\s+will\s+be\s+(?:closed|blocked|suspended|deactivated|frozen)|will\s+be\s+(?:disconnected|cut|terminated|deactivated|frozen)|electricity(?:\s+power)?\s+will\s+be\s+cut|penalty|court\s+notice|permanent(?:ly)?\s+block(?:ed)?)\b/gi
+        /\b(?:legal\s+action|police|arrest|warrant|account\s+closure|account\s+will\s+be\s+(?:closed|blocked|suspended|deactivated|frozen|terminated|restricted)|will\s+be\s+(?:disconnected|cut|terminated|deactivated|frozen)|electricity(?:\s+power)?\s+will\s+be\s+cut|penalt(?:y|ies)|court\s+notice|permanent(?:ly)?\s+(?:block(?:ed|ing)?|suspend(?:ed|ing)?|deactivat(?:ed|ing)?|clos(?:ed)?))\b/gi
       ]
     },
     {
@@ -57,7 +57,7 @@
       category: 'reward',
       reason: 'Promises an unexpected prize, cashback, gift, scholarship, or refund.',
       patterns: [
-        /\b(?:you\s+have\s+won|congratulations|lucky\s+draw|cashback|gift|prize|claim|refund)\b/gi
+        /\b(?:you(?:\s+have|'ve)\s+won|congratulations|lucky\s+draw|cashback|gifts?|prizes?|claim|refunds?)\b/gi
       ]
     },
     {
@@ -66,7 +66,7 @@
       category: 'reward',
       reason: 'Requests a small rupee fee (e.g. redelivery, customs, or handling charge).',
       patterns: [
-        /\b(?:fee|charge|charges|redelivery|customs|handling|processing|registration|clearance)\b[^.!?\n]{0,30}(?:rs\.?|₹|inr)\s*\d{1,5}(?:[.,]\d{1,2})?|(?:rs\.?|₹|inr)\s*\d{1,5}(?:[.,]\d{1,2})?[^.!?\n]{0,30}\b(?:fee|charge|charges|redelivery|customs|handling|processing|registration)\b/gi
+        /\b(?:fees?|charge|charges|redelivery|customs|handling|processing|registration|clearance)\b[^.!?\n]{0,30}(?:\b(?:rs\.?|inr)|₹)\s*\d{1,5}(?:[.,]\d{1,2})?|(?:\b(?:rs\.?|inr)|₹)\s*\d{1,5}(?:[.,]\d{1,2})?[^.!?\n]{0,30}\b(?:fees?|charge|charges|redelivery|customs|handling|processing|registration|clearance)\b/gi
       ]
     },
     {
@@ -84,7 +84,7 @@
       category: 'urgency',
       reason: 'Pushes an immediate action ("click here", "tap the link", or "call now").',
       patterns: [
-        /\b(?:click\s+here|tap\s+(?:the\s+)?link|call\s+now|click\s+(?:the\s+)?link|tap\s+here|open\s+(?:the\s+)?link)\b/gi
+        /\b(?:click\s+here|tap\s+(?:(?:the|this)\s+)?link|call\s+now|click\s+(?:(?:the|this)\s+)?link|tap\s+here|open\s+(?:(?:the|this)\s+)?link)\b/gi
       ]
     },
     {

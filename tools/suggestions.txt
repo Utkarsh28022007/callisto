@@ -21,7 +21,6 @@ Threshold: score >= 30
    - schedule (1 phishing row(s))
    - service (1 phishing row(s))
    - stop (1 phishing row(s))
-   - urgent (1 phishing row(s))
    - validation (1 phishing row(s))
    - voucher (1 phishing row(s))
 
@@ -35,7 +34,6 @@ Threshold: score >= 30
    - "schedule delivery" (1 phishing row(s))
    - "service restriction" (1 phishing row(s))
    - "stop service" (1 phishing row(s))
-   - "urgent account" (1 phishing row(s))
    - "validation required" (1 phishing row(s))
    - "voucher expires" (1 phishing row(s))
 
@@ -44,8 +42,8 @@ Threshold: score >= 30
    - .support (1 URL(s))
 
 4. MISSES & FALSE ALARMS
-   - Row 1 [MISS (FN)] score=0 (Low)
-     Rules: (none)
+   - Row 1 [MISS (FN)] score=15 (Low)
+     Rules: urgency(+15)
      Text : [PLACEHOLDER] Urgent account validation required now at https://account-alert.support/validate to stop service restriction.
    - Row 2 [MISS (FN)] score=28 (Low)
      Rules: riskyTld(+12), payment(+10), greeting(+6)

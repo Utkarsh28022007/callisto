@@ -1,0 +1,306 @@
+#!/usr/bin/env node
+/**
+ * PhishLens Plain-Node Unit Test Suite (zero external dependencies)
+ * Tests: all 9 cue categories (>=5 pos, >=5 neg each), safety-warning masking,
+ * all 12 URL checks, brand matching, scoring combos, and known regression fixes.
+ */
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function loadEngine() {
+  const ctx = { window: null, console, URL, RegExp, Math, Object, Array, String };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  ['data.js', 'urlParser.js', 'brandMatch.js', 'cues.js', 'scoring.js', 'samples.js'].forEach((f) => {
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  });
+  return ctx.PhishLens;
+}
+
+const engine = loadEngine();
+let passed = 0;
+let failed = 0;
+
+function runTest(name, fn) {
+  try {
+    fn();
+    passed++;
+  } catch (err) {
+    failed++;
+    console.error('FAIL:', name, '\n ', err.message);
+  }
+}
+
+// 1. Regression fix from Phase 1
+runTest('Phase 1 regression: Urgent account validation no longer scores 0', () => {
+  const res = engine.analyse('Urgent account validation required now at https://account-alert.support/validate');
+  assert.ok(res.score > 0, `Expected score > 0, got ${res.score}`);
+  assert.ok(res.findings.some((f) => f.id === 'urgency'), 'Expected urgency finding');
+});
+
+// 2. Cue rule positive & negative suites (>= 5 positive & >= 5 negative per category)
+const CUE_TEST_CASES = {
+  cred: {
+    pos: [
+      'Please share your OTP immediately.',
+      'Enter your ATM PIN to continue.',
+      'Confirm your CVV before expiry.',
+      'Update your net banking password now.',
+      'Banking details required to verify your profile.'
+    ],
+    neg: [
+      '123456 is your OTP. Do not share this OTP with anyone.',
+      'We will never ask you for your password or PIN.',
+      'Your card statement was generated today.',
+      'Meet me near the ATM outside campus.',
+      'Enter the auditorium using the side door.'
+    ]
+  },
+  kyc: {
+    pos: [
+      'Your e-KYC is pending for your bank account.',
+      'Re-KYC verification must be finished.',
+      'PAN card update required before Friday.',
+      'Aadhaar verification expired yesterday.',
+      'Your PAN card is expiring soon.'
+    ],
+    neg: [
+      'Please bring your ID card to class tomorrow.',
+      'Verification of exam forms starts Monday.',
+      'Cooking pan is on the kitchen shelf.',
+      'The app update improves battery life.',
+      'Your library pass is active.'
+    ]
+  },
+  urgency: {
+    pos: [
+      'Urgent action needed on your wallet.',
+      'Respond urgently to avoid service loss.',
+      'Complete verification within 24 hrs.',
+      'Your card is being blocked for security.',
+      'Account expiring today without renewal.'
+    ],
+    neg: [
+      'Your parcel will arrive next week.',
+      'Take your time reviewing the project notes.',
+      'We are meeting at 5 PM at the library.',
+      'Monthly newsletter for December 2026.',
+      'Block D seminar hall is booked for Friday.'
+    ]
+  },
+  threat: {
+    pos: [
+      'Failure to comply will trigger legal action.',
+      'Your account will be suspended tonight.',
+      'Electricity will be cut unless settled.',
+      'Pay immediately to avoid penalties.',
+      'Account will be permanently blocked today.'
+    ],
+    neg: [
+      'Your order shipped cleanly this morning.',
+      'Please enjoy 10% off your next coffee.',
+      'Cut the paper along the dotted line.',
+      'Library late book returned last semester.',
+      'Thanks for visiting our campus stall.'
+    ]
+  },
+  reward: {
+    pos: [
+      'Congratulations! You won a voucher.',
+      "You've won a brand new phone today.",
+      'Lucky draw cashback waiting for you.',
+      'Claim your tax refund immediately.',
+      'Claim your festival prizes online.'
+    ],
+    neg: [
+      'Your monthly invoice is attached.',
+      'Order #12345 is out for delivery.',
+      'We checked out at the grocery store.',
+      'The meeting agenda is ready for review.',
+      'Submit your lab assignment by Tuesday.'
+    ]
+  },
+  payment: {
+    pos: [
+      'Pay a redelivery fee of Rs 25 to proceed.',
+      'Rs 199 clearance charge must be paid.',
+      'Customs fee of ₹450 pending for package.',
+      'Registration fees INR 500 required now.',
+      'Handling charge of Rs 35.50 due.'
+    ],
+    neg: [
+      'Rs 1,250.00 debited at AMAZON on your card.',
+      'Airtel bill of Rs 499 is due on 10 Dec.',
+      'Free delivery on orders above Rs 199.',
+      'Cleared security check in 5 hours 50 minutes.',
+      'Paid Rs 300 for lunch yesterday.'
+    ]
+  },
+  greeting: {
+    pos: [
+      'Dear customer, check your status.',
+      'Dear valued user, review your account.',
+      'Dear account holder, read this notice.',
+      'Dear subscriber, your plan updated.',
+      'Dear member, confirm your profile.'
+    ],
+    neg: [
+      'Hi Rahul, see you at the lab.',
+      'Hello team, slides are uploaded.',
+      'Good morning Priya, here is the receipt.',
+      'Hey! Check out these photos.',
+      'Dear Professor Sharma, please find attached.'
+    ]
+  },
+  cta: {
+    pos: [
+      'Click here to confirm your details.',
+      'Tap the link to schedule redelivery.',
+      'Open this link immediately.',
+      'Call now to stop disconnection.',
+      'Click this link before midnight.'
+    ],
+    neg: [
+      'Visit our nearest branch with ID proof.',
+      'Call the number on the back of your card.',
+      'Pay directly via the official Airtel app.',
+      'Open your notebook to page twelve.',
+      'Track anytime inside the mobile app.'
+    ]
+  },
+  hinglish: {
+    pos: [
+      'Aapka account band ho jayega.',
+      'Turant verify karo apna khata.',
+      'Jaldi link par click karo.',
+      'Aapka khata band kar diya gaya hai.',
+      'Kripya khata band hone se bachayein.'
+    ],
+    neg: [
+      'Kal shaam ko chai peene chalte hain.',
+      'Exam timetable website par aa gaya.',
+      'Please send the assignment PDF today.',
+      'Happy birthday! Have a great year ahead.',
+      'Library closes at 8 PM tonight.'
+    ]
+  }
+};
+
+Object.keys(CUE_TEST_CASES).forEach((ruleId) => {
+  const group = CUE_TEST_CASES[ruleId];
+  assert.ok(group.pos.length >= 5 && group.neg.length >= 5);
+  group.pos.forEach((txt, i) => {
+    runTest(`Cue ${ruleId} positive #${i + 1}`, () => {
+      const cues = engine.scanCues(txt, []);
+      assert.ok(cues.some((c) => c.id === ruleId), `Expected ${ruleId} to match "${txt}"`);
+    });
+  });
+  group.neg.forEach((txt, i) => {
+    runTest(`Cue ${ruleId} negative #${i + 1}`, () => {
+      const cues = engine.scanCues(txt, []);
+      assert.equal(cues.some((c) => c.id === ruleId), false, `Expected ${ruleId} NOT to match "${txt}"`);
+    });
+  });
+});
+
+// 3. Safety-warning masking
+runTest('Safety-warning masking strips warning sentence while keeping non-warning text', () => {
+  const text = '849201 is your OTP. Do not share this OTP with anyone. Staff will never ask for OTP.';
+  const cues = engine.scanCues(text, []);
+  assert.equal(cues.some((c) => c.id === 'cred'), false);
+  const res = engine.analyse(text);
+  assert.equal(res.level, 'Low');
+});
+
+// 4. All 12 URL checks + registeredDomain + defanged/bare/multi/punctuation
+runTest('registeredDomain handles multi-part suffixes including www.youruni.ac.in', () => {
+  assert.equal(engine.registeredDomain('www.youruni.ac.in'), 'youruni.ac.in');
+  assert.equal(engine.registeredDomain('retail.onlinesbi.sbi'), 'onlinesbi.sbi');
+  assert.equal(engine.registeredDomain('netbanking.hdfcbank.com'), 'hdfcbank.com');
+  assert.equal(engine.registeredDomain('www.indiapost.gov.in'), 'indiapost.gov.in');
+  assert.equal(engine.registeredDomain('portal.example.co.uk'), 'example.co.uk');
+});
+
+runTest('URL parser checks: noHttps, ipHost, port, atSign, subdomains, riskyTld, keywords', () => {
+  const u1 = engine.analyseUrl('http://198.51.100.42:8080/path');
+  const ids1 = u1.findings.map((f) => f.id);
+  assert.ok(ids1.includes('noHttps'));
+  assert.ok(ids1.includes('ipHost'));
+  assert.ok(ids1.includes('port'));
+
+  const uKw = engine.analyseUrl('https://login-portal.example/auth');
+  assert.ok(uKw.findings.some((f) => f.id === 'keywords'));
+
+  const u2 = engine.analyseUrl('https://bank.com@a.b.c.evil-portal-verify-now.xyz/very/long/path/that/exceeds/seventy/five/characters/easily');
+  const ids2 = u2.findings.map((f) => f.id);
+  assert.ok(ids2.includes('atSign'));
+  assert.ok(ids2.includes('subdomains'));
+  assert.ok(ids2.includes('riskyTld'));
+  assert.ok(ids2.includes('hyphens'));
+  assert.ok(ids2.includes('longUrl'));
+});
+
+runTest('URL parser checks: shortener, punycode, mixedScript, defanged hxxp/[.], multiple links', () => {
+  const shortU = engine.analyseUrl('https://bit.ly/3xYz');
+  assert.ok(shortU.findings.some((f) => f.id === 'shortener'));
+
+  const cyrillicU = engine.analyseUrl('https://\u0430mazon.in/claim');
+  const cyrIds = cyrillicU.findings.map((f) => f.id);
+  assert.ok(cyrIds.includes('punycode'));
+  assert.ok(cyrIds.includes('mixedScript'));
+
+  const spans = engine.extractUrls('Check hxxp://sbi[.]co[.]in[.]evil.top/login, or bit.ly/abc!');
+  assert.equal(spans.length, 2);
+  assert.equal(spans[0].raw, 'hxxp://sbi[.]co[.]in[.]evil.top/login');
+  assert.equal(spans[1].raw, 'bit.ly/abc');
+});
+
+// 5. Brand matching checks
+runTest('Brand matching: trusted, brandSubdomain, brandLookalike (0/1/3/5/rn/vv), brandMismatch', () => {
+  const trusted = engine.analyseUrl('https://www.amazon.in/orders');
+  assert.ok(trusted.findings.some((f) => f.id === 'trusted'));
+
+  const subSpoof = engine.analyseUrl('https://hdfcbank.com.secure-verify.xyz/login');
+  const subIds = subSpoof.findings.map((f) => f.id);
+  assert.ok(subIds.includes('brandSubdomain'));
+  assert.ok(subIds.includes('riskyTld'));
+  assert.ok(subIds.includes('keywords'));
+
+  const rnSpoof = engine.analyseUrl('https://paytrn.com/kyc');
+  assert.ok(rnSpoof.findings.some((f) => f.id === 'brandLookalike'));
+
+  const digitSpoof = engine.analyseUrl('https://amaz0n-help.com/login');
+  assert.ok(digitSpoof.findings.some((f) => f.id === 'brandLookalike'));
+
+  const mismatchMsg = engine.analyse('SBI alert: update here https://evil-portal.com');
+  assert.ok(mismatchMsg.findings.some((f) => f.id === 'brandMismatch'));
+});
+
+// 6. Scoring combos, safe credit, clamp, and sort order
+runTest('Scoring combos, safeNoLinkNoCred, clamping 0-100, and sorting by abs(points)', () => {
+  const combo1 = engine.analyse('Urgent: share your OTP now at https://evil.com');
+  assert.ok(combo1.findings.some((f) => f.id === 'comboUrgencyCredLink'));
+
+  const combo2 = engine.analyse('HDFC alert: open https://hdfcbank-secure.click/login');
+  assert.ok(combo2.findings.some((f) => f.id === 'comboBrandDeception'));
+
+  const combo3 = engine.analyse('Urgent KYC check: https://bit.ly/12345');
+  assert.ok(combo3.findings.some((f) => f.id === 'comboShortenerPressure'));
+
+  const safeMsg = engine.analyse('Are we meeting at 5?');
+  assert.ok(safeMsg.findings.some((f) => f.id === 'safeNoLinkNoCred'));
+  assert.equal(safeMsg.score, 0);
+
+  for (let i = 1; i < combo1.findings.length; i++) {
+    assert.ok(Math.abs(combo1.findings[i - 1].points) >= Math.abs(combo1.findings[i].points));
+  }
+});
+
+console.log(`\nUnit tests complete: ${passed} passed, ${failed} failed (total ${passed + failed})`);
+if (failed > 0) process.exit(1);
