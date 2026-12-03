@@ -1,0 +1,7 @@
+text,label,source
+"[PLACEHOLDER] Urgent account validation required now at https://account-alert.support/validate to stop service restriction.",phishing,PLACEHOLDER
+"[PLACEHOLDER] Dear customer, your parcel clearance payment of Rs 35 is pending. Open https://parcel-status.icu/pay to schedule delivery.",phishing,PLACEHOLDER
+"[PLACEHOLDER] Your bank reward voucher expires tonight. Confirm your password at https://reward-portal.site/claim immediately.",phishing,PLACEHOLDER
+"[PLACEHOLDER] Team lunch is moved to 1:15 PM today at the campus cafeteria.",legit,PLACEHOLDER
+"[PLACEHOLDER] Your monthly statement is ready inside the official HDFC Bank mobile app. Do not share your OTP with anyone.",legit,PLACEHOLDER
+"[PLACEHOLDER] Reference guide on browser security headers: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers",legit,PLACEHOLDER

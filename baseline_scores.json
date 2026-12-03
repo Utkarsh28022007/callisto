@@ -1,0 +1,522 @@
+{
+  "generatedAt": "2026-12-03T05:40:32.820Z",
+  "threshold": 30,
+  "metrics": {
+    "total": 20,
+    "tp": 9,
+    "tn": 10,
+    "fp": 0,
+    "fn": 1,
+    "accuracy": 95,
+    "precision": 100,
+    "recall": 90
+  },
+  "samples": [
+    {
+      "index": 1,
+      "id": "P01",
+      "title": "HDFC KYC scam (.xyz + OTP)",
+      "label": "phishing",
+      "predicted": "phishing",
+      "correct": true,
+      "score": 100,
+      "level": "High risk",
+      "rules": [
+        {
+          "id": "brandLookalike",
+          "points": 30
+        },
+        {
+          "id": "cred",
+          "points": 25
+        },
+        {
+          "id": "brandMismatch",
+          "points": 20
+        },
+        {
+          "id": "kyc",
+          "points": 15
+        },
+        {
+          "id": "urgency",
+          "points": 15
+        },
+        {
+          "id": "riskyTld",
+          "points": 12
+        },
+        {
+          "id": "comboBrandDeception",
+          "points": 10
+        },
+        {
+          "id": "comboUrgencyCredLink",
+          "points": 10
+        },
+        {
+          "id": "keywords",
+          "points": 8
+        },
+        {
+          "id": "greeting",
+          "points": 6
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "id": "P02",
+      "title": "SBI subdomain impersonation",
+      "label": "phishing",
+      "predicted": "phishing",
+      "correct": true,
+      "score": 100,
+      "level": "High risk",
+      "rules": [
+        {
+          "id": "brandSubdomain",
+          "points": 30
+        },
+        {
+          "id": "brandMismatch",
+          "points": 20
+        },
+        {
+          "id": "urgency",
+          "points": 15
+        },
+        {
+          "id": "riskyTld",
+          "points": 12
+        },
+        {
+          "id": "subdomains",
+          "points": 12
+        },
+        {
+          "id": "comboBrandDeception",
+          "points": 10
+        },
+        {
+          "id": "keywords",
+          "points": 8
+        },
+        {
+          "id": "greeting",
+          "points": 6
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "id": "P03",
+      "title": "Amazon typosquat delivery scam",
+      "label": "phishing",
+      "predicted": "phishing",
+      "correct": true,
+      "score": 60,
+      "level": "High risk",
+      "rules": [
+        {
+          "id": "brandLookalike",
+          "points": 30
+        },
+        {
+          "id": "brandMismatch",
+          "points": 20
+        },
+        {
+          "id": "comboBrandDeception",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "id": "P04",
+      "title": "Bit.ly parcel-fee scam",
+      "label": "phishing",
+      "predicted": "phishing",
+      "correct": true,
+      "score": 48,
+      "level": "Suspicious",
+      "rules": [
+        {
+          "id": "urgency",
+          "points": 15
+        },
+        {
+          "id": "payment",
+          "points": 10
+        },
+        {
+          "id": "shortener",
+          "points": 10
+        },
+        {
+          "id": "cta",
+          "points": 8
+        },
+        {
+          "id": "comboShortenerPressure",
+          "points": 5
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "id": "P05",
+      "title": "India Post redelivery on .top",
+      "label": "phishing",
+      "predicted": "phishing",
+      "correct": true,
+      "score": 97,
+      "level": "High risk",
+      "rules": [
+        {
+          "id": "brandLookalike",
+          "points": 30
+        },
+        {
+          "id": "brandMismatch",
+          "points": 20
+        },
+        {
+          "id": "urgency",
+          "points": 15
+        },
+        {
+          "id": "riskyTld",
+          "points": 12
+        },
+        {
+          "id": "comboBrandDeception",
+          "points": 10
+        },
+        {
+          "id": "payment",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "id": "P06",
+      "title": "Fake university scholarship (.click)",
+      "label": "phishing",
+      "predicted": "phishing",
+      "correct": true,
+      "score": 99,
+      "level": "High risk",
+      "rules": [
+        {
+          "id": "brandLookalike",
+          "points": 30
+        },
+        {
+          "id": "brandMismatch",
+          "points": 20
+        },
+        {
+          "id": "urgency",
+          "points": 15
+        },
+        {
+          "id": "reward",
+          "points": 12
+        },
+        {
+          "id": "riskyTld",
+          "points": 12
+        },
+        {
+          "id": "comboBrandDeception",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "id": "P07",
+      "title": "Prize scam with IP:port URL",
+      "label": "phishing",
+      "predicted": "phishing",
+      "correct": true,
+      "score": 58,
+      "level": "Suspicious",
+      "rules": [
+        {
+          "id": "ipHost",
+          "points": 20
+        },
+        {
+          "id": "reward",
+          "points": 12
+        },
+        {
+          "id": "port",
+          "points": 10
+        },
+        {
+          "id": "cta",
+          "points": 8
+        },
+        {
+          "id": "noHttps",
+          "points": 8
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "id": "P08",
+      "title": "Paytm homoglyph look-alike (paytrn)",
+      "label": "phishing",
+      "predicted": "phishing",
+      "correct": true,
+      "score": 100,
+      "level": "High risk",
+      "rules": [
+        {
+          "id": "brandLookalike",
+          "points": 30
+        },
+        {
+          "id": "brandMismatch",
+          "points": 20
+        },
+        {
+          "id": "kyc",
+          "points": 15
+        },
+        {
+          "id": "urgency",
+          "points": 15
+        },
+        {
+          "id": "threat",
+          "points": 12
+        },
+        {
+          "id": "comboBrandDeception",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "id": "P09",
+      "title": "HARD: Polite invoice on clean domain",
+      "label": "phishing",
+      "predicted": "legit",
+      "correct": false,
+      "score": 0,
+      "level": "Low",
+      "rules": []
+    },
+    {
+      "index": 10,
+      "id": "P10",
+      "title": "HARD: Electricity cut call scam (no link)",
+      "label": "phishing",
+      "predicted": "phishing",
+      "correct": true,
+      "score": 31,
+      "level": "Suspicious",
+      "rules": [
+        {
+          "id": "urgency",
+          "points": 15
+        },
+        {
+          "id": "threat",
+          "points": 12
+        },
+        {
+          "id": "safeNoLinkNoCred",
+          "points": -10
+        },
+        {
+          "id": "cta",
+          "points": 8
+        },
+        {
+          "id": "greeting",
+          "points": 6
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "id": "L01",
+      "title": "Genuine bank debit alert",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 0,
+      "level": "Low",
+      "rules": [
+        {
+          "id": "safeNoLinkNoCred",
+          "points": -10
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "id": "L02",
+      "title": "Genuine OTP SMS with safety notice",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 0,
+      "level": "Low",
+      "rules": [
+        {
+          "id": "safeNoLinkNoCred",
+          "points": -10
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "id": "L03",
+      "title": "TRICKY: Real urgent KYC branch reminder",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 20,
+      "level": "Low",
+      "rules": [
+        {
+          "id": "kyc",
+          "points": 15
+        },
+        {
+          "id": "urgency",
+          "points": 15
+        },
+        {
+          "id": "safeNoLinkNoCred",
+          "points": -10
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "id": "L04",
+      "title": "Real Amazon.in tracking link",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 0,
+      "level": "Low",
+      "rules": [
+        {
+          "id": "trusted",
+          "points": -20
+        },
+        {
+          "id": "noHttps",
+          "points": 8
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "id": "L05",
+      "title": "Friend sharing a casual bit.ly link",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 10,
+      "level": "Low",
+      "rules": [
+        {
+          "id": "shortener",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "id": "L06",
+      "title": "University announcement on .ac.in",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 0,
+      "level": "Low",
+      "rules": [
+        {
+          "id": "trusted",
+          "points": -20
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "id": "L07",
+      "title": "Food delivery free-delivery promo",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 2,
+      "level": "Low",
+      "rules": [
+        {
+          "id": "reward",
+          "points": 12
+        },
+        {
+          "id": "safeNoLinkNoCred",
+          "points": -10
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "id": "L08",
+      "title": "Telecom monthly bill reminder",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 0,
+      "level": "Low",
+      "rules": [
+        {
+          "id": "safeNoLinkNoCred",
+          "points": -10
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "id": "L09",
+      "title": "Plain Wikipedia reference link",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 0,
+      "level": "Low",
+      "rules": []
+    },
+    {
+      "index": 20,
+      "id": "L10",
+      "title": "Casual chat with no link",
+      "label": "legit",
+      "predicted": "legit",
+      "correct": true,
+      "score": 0,
+      "level": "Low",
+      "rules": [
+        {
+          "id": "safeNoLinkNoCred",
+          "points": -10
+        }
+      ]
+    }
+  ]
+}

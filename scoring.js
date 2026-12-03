@@ -1,0 +1,228 @@
+/**
+ * PhishLens Scoring Pipeline
+ * Combines URL checks, brand impersonation checks, and message cues with combos and safe credits.
+ */
+(function (root) {
+  'use strict';
+
+  var ns = root.PhishLens = root.PhishLens || {};
+
+  function getEngineModules() {
+    if (ns.extractUrls && ns.analyseUrl && ns.findBrandMentions && ns.checkBrandMismatch && ns.scanCues) {
+      return ns;
+    }
+    if (typeof require === 'function') {
+      require('./data.js');
+      require('./urlParser.js');
+      require('./brandMatch.js');
+      require('./cues.js');
+    }
+    return ns;
+  }
+
+  /**
+   * Determine risk level and colour token from clamped score (0-100).
+   */
+  function getRiskLevel(score) {
+    if (score >= 60) return { level: 'High risk', levelColor: 'red' };
+    if (score >= 30) return { level: 'Suspicious', levelColor: 'amber' };
+    return { level: 'Low', levelColor: 'green' };
+  }
+
+  /**
+   * Deduplicate findings by rule id, keeping the highest point contribution per id.
+   */
+  function deduplicateFindings(rawFindings) {
+    var byId = {};
+    rawFindings.forEach(function (item) {
+      var existing = byId[item.id];
+      if (!existing) {
+        byId[item.id] = {
+          id: item.id,
+          points: item.points,
+          reason: item.reason,
+          category: item.category || null,
+          matches: item.matches ? item.matches.slice() : undefined
+        };
+      } else {
+        if (item.points > existing.points) {
+          existing.points = item.points;
+          existing.reason = item.reason;
+        }
+        if (item.matches && item.matches.length) {
+          existing.matches = (existing.matches || []).concat(item.matches);
+        }
+      }
+    });
+    return byId;
+  }
+
+  /**
+   * Compute combo bonuses and safe credits on top of unique findings.
+   */
+  function computeAdjustments(byId, urls) {
+    var adjustments = [];
+    var hasUrl = urls.length > 0;
+    var hasUrgency = !!byId.urgency;
+    var hasCred = !!byId.cred;
+    var hasMismatch = !!byId.brandMismatch;
+    var hasLookalikeOrSub = !!(byId.brandLookalike || byId.brandSubdomain);
+    var hasShortener = !!byId.shortener;
+    var hasPressure = !!(byId.urgency || byId.threat || byId.kyc || byId.hinglish);
+
+    if (hasUrgency && hasCred && hasUrl) {
+      adjustments.push({
+        id: 'comboUrgencyCredLink',
+        points: 10,
+        reason: 'High-risk combo: combines urgency, credential request, and a clickable link.',
+        isCombo: true
+      });
+    }
+
+    if (hasMismatch && hasLookalikeOrSub) {
+      adjustments.push({
+        id: 'comboBrandDeception',
+        points: 10,
+        reason: 'High-risk combo: brand mismatch paired with a look-alike or subdomain spoof link.',
+        isCombo: true
+      });
+    }
+
+    if (hasShortener && hasPressure) {
+      adjustments.push({
+        id: 'comboShortenerPressure',
+        points: 5,
+        reason: 'Risk combo: shortened URL combined with pressure wording.',
+        isCombo: true
+      });
+    }
+
+    if (!hasUrl && !hasCred) {
+      adjustments.push({
+        id: 'safeNoLinkNoCred',
+        points: -10,
+        reason: 'Safe context credit: no links and no request for OTP, PIN, or passwords.',
+        isSafeCredit: true
+      });
+    }
+
+    return adjustments;
+  }
+
+  /**
+   * Run full offline analysis pipeline on pasted message/link text.
+   */
+  function analyse(text) {
+    var engine = getEngineModules();
+    var source = typeof text === 'string' ? text : '';
+
+    var urlSpans = engine.extractUrls(source);
+    var urls = [];
+    var seenRawUrl = {};
+
+    urlSpans.forEach(function (span) {
+      var parsed = engine.analyseUrl(span.raw);
+      if (!parsed) return;
+      parsed.span = { start: span.start, end: span.end };
+      if (!seenRawUrl[parsed.raw]) {
+        seenRawUrl[parsed.raw] = true;
+        urls.push(parsed);
+      }
+    });
+
+    var brandMentions = engine.findBrandMentions(source, urlSpans);
+    var brandMismatchFinding = engine.checkBrandMismatch(brandMentions, urls);
+    var cueFindings = engine.scanCues(source, urlSpans);
+
+    var rawFindings = [];
+    urls.forEach(function (u) {
+      u.findings.forEach(function (f) {
+        rawFindings.push(f);
+      });
+    });
+    if (brandMismatchFinding) {
+      rawFindings.push(brandMismatchFinding);
+    }
+    cueFindings.forEach(function (f) {
+      rawFindings.push(f);
+    });
+
+    var byId = deduplicateFindings(rawFindings);
+    var adjustments = computeAdjustments(byId, urls);
+
+    var findings = Object.keys(byId).map(function (k) {
+      var entry = byId[k];
+      if (!entry.matches) delete entry.matches;
+      return entry;
+    }).concat(adjustments);
+
+    var total = findings.reduce(function (acc, f) {
+      return acc + f.points;
+    }, 0);
+    var score = Math.max(0, Math.min(100, total));
+    var levelInfo = getRiskLevel(score);
+
+    findings.sort(function (a, b) {
+      var diff = Math.abs(b.points) - Math.abs(a.points);
+      if (diff !== 0) return diff;
+      if (b.points !== a.points) return b.points - a.points;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+
+    // Build non-overlapping highlights list for Phase 2 message bubble UI
+    var allHighlights = [];
+    cueFindings.forEach(function (cf) {
+      (cf.matches || []).forEach(function (m) {
+        allHighlights.push(m);
+      });
+    });
+    brandMentions.forEach(function (bm) {
+      var hasTrustedForBrand = urls.some(function (u) { return u.trustedBrandId === bm.brandId; });
+      var reason = urls.length === 0
+        ? 'Mentions ' + bm.brandName + ' (no link in message).'
+        : hasTrustedForBrand
+          ? 'Mentions ' + bm.brandName + ' (matches verified link).'
+          : 'Mentions ' + bm.brandName + ', but no link goes to its official domain.';
+      allHighlights.push({
+        text: bm.text,
+        start: bm.start,
+        end: bm.end,
+        category: 'brand',
+        ruleId: hasTrustedForBrand ? 'trusted' : (urls.length ? 'brandMismatch' : 'brandMention'),
+        reason: reason
+      });
+    });
+
+    allHighlights.sort(function (a, b) {
+      return a.start - b.start || (b.end - b.start) - (a.end - a.start);
+    });
+    var textHighlights = [];
+    allHighlights.forEach(function (h) {
+      var overlaps = textHighlights.some(function (prev) {
+        return h.start < prev.end && h.end > prev.start;
+      });
+      if (!overlaps) textHighlights.push(h);
+    });
+
+    return {
+      score: score,
+      level: levelInfo.level,
+      levelColor: levelInfo.levelColor,
+      findings: findings,
+      urls: urls,
+      textHighlights: textHighlights,
+      brandMentions: brandMentions
+    };
+  }
+
+  ns.analyse = analyse;
+  ns.getRiskLevel = getRiskLevel;
+  root.analyse = analyse;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      analyse: analyse,
+      getRiskLevel: getRiskLevel
+    };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);

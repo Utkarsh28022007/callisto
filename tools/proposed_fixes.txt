@@ -1,0 +1,12 @@
+PhishLens Proposed Changes Requiring User Approval
+==================================================
+Status: NOT APPLIED (all existing files remain strictly unmodified).
+
+1. cues.js (line 42) — `urgency` regex bug observed during read-only design evaluation:
+   Current pattern segment: `urgently?`
+   Issue: Only makes the trailing `y` optional (matches `urgentl` or `urgently`, but fails to match standalone `urgent` / `Urgent`).
+   Suggested change: Replace `urgently?` with `urgent(?:ly)?` in `cues.js`.
+
+2. Optional candidates surfaced by tools/analyse_design.js on placeholder data (hold until real labelled data is supplied):
+   - Evaluate whether non-standard TLDs such as `.support` or `.site` belong in `RISKY_TLDS` in `urlParser.js` based on real dataset false-positive rate.
+   - Review unmatched phrases ("account validation", "service restriction") once real `design_set.csv` rows are provided.
