@@ -12,6 +12,7 @@
     results: "Analysis Results",
     history: "History",
     awareness: "Security Awareness",
+    assistant: "AI Assistant",
     about: "About Project",
   };
 
@@ -178,6 +179,10 @@
     quizIndex: 0,
     quizScore: 0,
     quizAnswered: false,
+    chatHistory: [],
+    serverGeminiConfigured: false,
+    resultVoiceLang: "en",
+    isSpeaking: false,
   };
 
   // DOM Helpers
@@ -244,7 +249,9 @@
 
     if (viewName === "dashboard") loadDashboardStats();
     if (viewName === "history") loadHistory();
+    if (viewName === "assistant") refreshAssistantContextUI();
     if (viewName === "about") loadModelInfo();
+    stopVoiceSpeech();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1022,6 +1029,844 @@
     }
   }
 
+  // Bilingual Voice Assistant (English & Hindi Text-to-Speech + Speech Input)
+  const HINDI_FINDING_MAP = {
+    trusted_domain: "यह डोमेन एक सत्यापित आधिकारिक वेबसाइट से मेल खाता है।",
+    ip_host: "लिंक में वेबसाइट के नाम के बजाय सीधे आईपी एड्रेस का उपयोग किया गया है, जो अक्सर फिशिंग में होता है।",
+    at_symbol: "यूआरएल में एट-द-रेट (@) चिह्न का उपयोग करके असली वेबसाइट को छुपाया गया है।",
+    no_https: "यह लिंक सुरक्षित HTTPS के बजाय असुरक्षित HTTP का उपयोग करता है।",
+    punycode: "डोमेन में प्यूनीकोड (xn--) का उपयोग है, जिसका इस्तेमाल नकली दिखने वाले नाम बनाने के लिए किया जाता है।",
+    mixed_script: "डोमेन नाम में मिलते-जुलते नकली अक्षरों का उपयोग किया गया है।",
+    url_shortener: "यह एक शॉर्ट लिंक है, जिससे असली वेबसाइट का पता छुपा हुआ है।",
+    risky_tld: "इस लिंक में संदिग्ध और असुरक्षित डोमेन एक्सटेंशन का उपयोग किया गया है।",
+    brand_subdomain: "सबडोमेन में किसी प्रसिद्ध ब्रांड का नाम लिखा है, लेकिन असली मालिक कोई और वेबसाइट है।",
+    brand_lookalike: "यह डोमेन किसी भरोसेमंद ब्रांड के नाम की नकल करके बनाया गया है।",
+    deceptive_host_keywords: "डोमेन नाम में लॉगिन, केवाईसी या वेरिफाई जैसे भ्रामक शब्द जोड़े गए हैं।",
+    excessive_subdomains: "लिंक में बहुत अधिक सबडोमेन हैं, ताकि असली डोमेन छुपाया जा सके।",
+    credential_request: "संदेश में पासवर्ड, ओटीपी, पिन या गोपनीय जानकारी मांगी जा रही है।",
+    kyc_account_threat: "खाता बंद होने या केवाईसी निलंबित होने की धमकी देकर डराया जा रहा है।",
+    urgency_pressure: "तुरंत कार्रवाई करने के लिए नकली जल्दबाजी और समय सीमा का दबाव बनाया गया है।",
+    financial_lure: "संदिग्ध शुल्क, गिफ्ट कार्ड या भुगतान का दबाव डाला जा रहा है।",
+    reward_bait: "इनाम, कैशबैक या आसान नौकरी का लालच दिया जा रहा है।",
+    coercive_cta: "तुरंत लिंक पर क्लिक करके वेरिफाई करने के लिए कहा जा रहा है।",
+    hinglish_scam: "संदेश में जल्दबाजी दिखाकर लिंक क्लिक या पिन डालने को कहा गया है।",
+    safe_otp_warning: "संदेश में स्पष्ट चेतावनी दी गई है कि ओटीपी किसी के साथ साझा न करें, जो सुरक्षित संकेत है।",
+  };
+
+  function cleanTextForSpeech(rawText) {
+    return String(rawText || "")
+      .replace(/hxxps?:\/\//gi, "link ")
+      .replace(/https?:\/\//gi, "")
+      .replace(/\[\.\]/g, " dot ")
+      .replace(/[`*_#>]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function hasDevanagari(text) {
+    return /[\u0900-\u097F]/.test(text);
+  }
+
+  function pickVoiceForLang(langCode) {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    const prefix = langCode.split("-")[0].toLowerCase();
+    // Prefer local OS voices first (remote Google voices fail silently in Brave/offline)
+    return (
+      voices.find((v) => v.localService && v.lang && v.lang.toLowerCase() === langCode.toLowerCase()) ||
+      voices.find((v) => v.localService && v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
+      null
+    );
+  }
+
+  let activeAudioPlayer = null;
+  let activeAudioUrl = null;
+  let activeSpeakTriggerBtn = null;
+
+  function updateVoiceSpeakingUI(speaking, label = "") {
+    state.isSpeaking = speaking;
+    const resBtn = $("#speakResultBtn");
+    const resLbl = $("#speakResultLabel");
+    const resStatus = $("#resultVoiceStatus");
+    const stopBtn = $("#stopVoiceBtn");
+
+    if (resBtn && resLbl) {
+      resLbl.textContent = speaking && state.currentView === "results" ? "Stop Voice" : "Explain Aloud";
+    }
+    if (resStatus) {
+      if (speaking && state.currentView === "results" && label) {
+        resStatus.textContent = label;
+        resStatus.classList.remove("hidden");
+      } else {
+        resStatus.classList.add("hidden");
+      }
+    }
+    if (stopBtn) {
+      stopBtn.classList.toggle("hidden", !speaking);
+    }
+    if (!speaking && activeSpeakTriggerBtn) {
+      activeSpeakTriggerBtn.textContent = "🔊 Read Aloud";
+      activeSpeakTriggerBtn = null;
+    }
+  }
+
+  function stopVoiceSpeech() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    window.__pgUtterance = null;
+    if (activeAudioPlayer) {
+      try {
+        activeAudioPlayer.pause();
+        activeAudioPlayer.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      activeAudioPlayer = null;
+    }
+    if (activeAudioUrl) {
+      URL.revokeObjectURL(activeAudioUrl);
+      activeAudioUrl = null;
+    }
+    updateVoiceSpeakingUI(false);
+  }
+
+  async function playServerAudioTts(cleanedText, targetLang, statusLabel, triggerBtn = null) {
+    try {
+      updateVoiceSpeakingUI(true, statusLabel || "Generating voice audio...");
+      if (triggerBtn) {
+        activeSpeakTriggerBtn = triggerBtn;
+        triggerBtn.textContent = "⏳ Loading audio...";
+      }
+      const res = await fetch("/api/assistant/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: cleanedText,
+          lang: targetLang.startsWith("hi") ? "hi" : "en",
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Unable to generate speech audio.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      activeAudioUrl = url;
+      const audio = new Audio(url);
+      activeAudioPlayer = audio;
+
+      audio.onplay = () => {
+        const label = statusLabel || (targetLang.startsWith("hi") ? "हिंदी में समझाया जा रहा है..." : "Reading aloud...");
+        updateVoiceSpeakingUI(true, label);
+        if (triggerBtn) {
+          activeSpeakTriggerBtn = triggerBtn;
+          triggerBtn.textContent = "⏹ Stop";
+        }
+      };
+      audio.onended = () => stopVoiceSpeech();
+      audio.onerror = () => {
+        stopVoiceSpeech();
+        showToast("Audio playback failed in browser.");
+      };
+      await audio.play();
+    } catch (err) {
+      stopVoiceSpeech();
+      showToast(err.message || "Read Aloud unavailable.");
+    }
+  }
+
+  function speakText(rawText, langPref = "auto", statusLabel = "", triggerBtn = null) {
+    const cleaned = cleanTextForSpeech(rawText);
+    if (!cleaned) return;
+
+    stopVoiceSpeech();
+
+    let targetLang = "en-IN";
+    if (langPref === "hi" || langPref === "hindi") {
+      targetLang = "hi-IN";
+    } else if (langPref === "auto" || langPref === "bilingual") {
+      targetLang = hasDevanagari(cleaned) ? "hi-IN" : "en-IN";
+    }
+
+    const matchedLocalVoice = pickVoiceForLang(targetLang);
+    // If no local OS voice is available (e.g. Brave or missing Hindi pack), use server MP3 TTS directly
+    if (!("speechSynthesis" in window) || !matchedLocalVoice) {
+      playServerAudioTts(cleaned, targetLang, statusLabel, triggerBtn);
+      return;
+    }
+
+    // Short delay after cancel() avoids Chromium/Brave dropping the new utterance
+    setTimeout(() => {
+      const utterance = new SpeechSynthesisUtterance(cleaned);
+      window.__pgUtterance = utterance;
+      utterance.lang = targetLang;
+      utterance.voice = matchedLocalVoice;
+      utterance.rate = 0.97;
+      utterance.pitch = 1.0;
+
+      let started = false;
+      const watchdog = setTimeout(() => {
+        if (!started) {
+          window.speechSynthesis.cancel();
+          window.__pgUtterance = null;
+          playServerAudioTts(cleaned, targetLang, statusLabel, triggerBtn);
+        }
+      }, 750);
+
+      utterance.onstart = () => {
+        started = true;
+        clearTimeout(watchdog);
+        const label = statusLabel || (targetLang === "hi-IN" ? "हिंदी में समझाया जा रहा है..." : "Explaining in English...");
+        updateVoiceSpeakingUI(true, label);
+        if (triggerBtn) {
+          activeSpeakTriggerBtn = triggerBtn;
+          triggerBtn.textContent = "⏹ Stop";
+        }
+      };
+      utterance.onend = () => {
+        clearTimeout(watchdog);
+        window.__pgUtterance = null;
+        updateVoiceSpeakingUI(false);
+      };
+      utterance.onerror = () => {
+        clearTimeout(watchdog);
+        window.__pgUtterance = null;
+        if (!started) {
+          playServerAudioTts(cleaned, targetLang, statusLabel, triggerBtn);
+        } else {
+          updateVoiceSpeakingUI(false);
+        }
+      };
+
+      try {
+        window.speechSynthesis.resume();
+      } catch {
+        // ignore
+      }
+      window.speechSynthesis.speak(utterance);
+    }, 60);
+  }
+
+  function buildResultVoiceSummary(data, lang) {
+    if (!data) return "";
+    const score = Number(data.risk_score || 0);
+    const findings = (data.findings || []).filter((f) => f.severity !== "safe");
+    const domain = data.url_anatomy ? data.url_anatomy.registered_domain || data.url_anatomy.host : "";
+
+    if (lang === "hi") {
+      const riskHi =
+        data.risk_level === "High Risk"
+          ? "उच्च जोखिम यानी खतरनाक फिशिंग संकेत"
+          : data.risk_level === "Medium Risk"
+          ? "मध्यम जोखिम यानी संदिग्ध सामग्री"
+          : "कम जोखिम और सुरक्षित";
+      const typeHi = data.input_type === "url" ? "लिंक" : "संदेश";
+      const parts = [
+        `फिशगार्ड एआई विश्लेषण परिणाम। इस ${typeHi} का रिस्क स्कोर 100 में से ${score} है, जो ${riskHi} दर्शाता है।`,
+      ];
+      if (domain) {
+        parts.push(`इस लिंक का असली पंजीकृत डोमेन ${domain} है।`);
+      }
+      if (findings.length) {
+        const hiReasons = findings
+          .slice(0, 3)
+          .map((f) => HINDI_FINDING_MAP[f.id] || f.detail)
+          .filter(Boolean);
+        parts.push("मुख्य कारण: " + hiReasons.join(" "));
+      } else {
+        parts.push("मशीन लर्निंग मॉडल और जांच में कोई गंभीर फिशिंग संकेत नहीं मिला है।");
+      }
+      if (data.risk_level === "High Risk") {
+        parts.push("सुरक्षा सलाह: इस लिंक पर बिल्कुल क्लिक न करें, और किसी भी हाल में अपना ओटीपी, पिन या पासवर्ड साझा न करें।");
+      } else if (data.risk_level === "Medium Risk") {
+        parts.push("सुरक्षा सलाह: कृपया सावधानी बरतें और आधिकारिक ऐप या वेबसाइट से पहले पुष्टि करें।");
+      } else {
+        parts.push("सुरक्षा सलाह: फिर भी किसी को अपना ओटीपी या पिन कभी न बताएं।");
+      }
+      return parts.join(" ");
+    }
+
+    const partsEn = [
+      `PhishGuard AI analysis complete. This ${data.input_type === "url" ? "link" : "message"} received a risk score of ${score} out of 100, classified as ${data.risk_level}: ${data.detection_result}.`,
+    ];
+    if (domain) {
+      partsEn.push(`The true registered domain is ${domain}.`);
+    }
+    if (data.reasons && data.reasons.length) {
+      partsEn.push("Key reasons: " + data.reasons.slice(0, 3).join(" "));
+    }
+    if (data.recommendations && data.recommendations.length) {
+      partsEn.push("Recommended action: " + data.recommendations[0]);
+    }
+    return partsEn.join(" ");
+  }
+
+  function initResultVoiceControls() {
+    $$("[data-voice-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $$("[data-voice-lang]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.resultVoiceLang = btn.dataset.voiceLang || "en";
+        if (state.isSpeaking) {
+          stopVoiceSpeech();
+        }
+      });
+    });
+
+    $("#speakResultBtn").addEventListener("click", () => {
+      if (state.isSpeaking) {
+        stopVoiceSpeech();
+        return;
+      }
+      if (!state.lastResult) return;
+      const summary = buildResultVoiceSummary(state.lastResult, state.resultVoiceLang);
+      const label = state.resultVoiceLang === "hi" ? "हिंदी में समझाया जा रहा है..." : "Explaining in English...";
+      speakText(summary, state.resultVoiceLang, label);
+    });
+  }
+
+  // Google Gemini AI Cybersecurity Chat Assistant
+  const GEMINI_KEY_STORAGE = "phishguard_gemini_api_key";
+  const GEMINI_MODEL_STORAGE = "phishguard_gemini_model";
+  const GEMINI_LANG_STORAGE = "phishguard_assistant_lang";
+
+  function formatAssistantText(rawText) {
+    // Escape HTML first, then apply lightweight safe markdown formatting
+    const escaped = escapeHtml(rawText);
+    const lines = escaped.split("\n");
+    let html = "";
+    let inList = false;
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      const bulletMatch = trimmed.match(/^(?:[-*]|\d+\.)\s+(.*)$/);
+      if (bulletMatch) {
+        if (!inList) {
+          html += "<ul>";
+          inList = true;
+        }
+        html += `<li>${applyInlineMarkdown(bulletMatch[1])}</li>`;
+      } else {
+        if (inList) {
+          html += "</ul>";
+          inList = false;
+        }
+        if (trimmed) {
+          html += `<p style="margin-bottom:0.45rem;">${applyInlineMarkdown(trimmed)}</p>`;
+        }
+      }
+    }
+    if (inList) html += "</ul>";
+    return html || escaped;
+  }
+
+  function applyInlineMarkdown(str) {
+    return str
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  }
+
+  function refreshAssistantContextUI() {
+    const chk = $("#attachScanContextChk");
+    const lbl = $("#attachScanContextLabel");
+    if (!chk || !lbl) return;
+    if (state.lastResult) {
+      chk.disabled = false;
+      lbl.textContent = `Attach latest scan (${state.lastResult.input_type.toUpperCase()} • ${state.lastResult.risk_score}/100 ${state.lastResult.risk_level})`;
+    } else {
+      chk.checked = false;
+      chk.disabled = true;
+      lbl.textContent = "Attach latest scan context (run a Message or URL scan first)";
+    }
+  }
+
+  function updateGeminiStatusUI() {
+    const badge = $("#geminiStatusBadge");
+    const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+    if (state.serverGeminiConfigured) {
+      badge.textContent = "Gemini Server Key Active";
+    } else if (savedKey) {
+      badge.textContent = "Gemini Key Ready";
+    } else {
+      badge.textContent = "Enter Gemini API Key";
+    }
+  }
+
+  function renderChatWelcome() {
+    const box = $("#chatMessages");
+    box.innerHTML = `
+      <div class="chat-msg chat-msg-ai">
+        <div class="chat-msg-meta">PhishGuard AI Assistant • Gemini</div>
+        <div class="chat-msg-body">
+          <p>Hi! I'm your AI cybersecurity assistant. Ask me anything about suspicious SMS/WhatsApp/emails, deceptive links, OTP/UPI scams, or what to do if you already clicked a link.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  function appendChatBubble(role, text, modelName = "") {
+    const box = $("#chatMessages");
+    const div = document.createElement("div");
+    div.className = `chat-msg ${role === "user" ? "chat-msg-user" : "chat-msg-ai"}`;
+    const meta = role === "user" ? "You" : `PhishGuard AI Assistant${modelName ? " • " + modelName : ""}`;
+    div.innerHTML = `
+      <div class="chat-msg-meta">${escapeHtml(meta)}</div>
+      <div class="chat-msg-body">${role === "user" ? escapeHtml(text).replace(/\n/g, "<br>") : formatAssistantText(text)}</div>
+      ${
+        role !== "user"
+          ? `<div class="chat-msg-footer"><button type="button" class="speak-bubble-btn">🔊 Read Aloud</button></div>`
+          : ""
+      }
+    `;
+    if (role !== "user") {
+      const speakBtn = div.querySelector(".speak-bubble-btn");
+      speakBtn.addEventListener("click", () => {
+        if (state.isSpeaking && activeSpeakTriggerBtn === speakBtn) {
+          stopVoiceSpeech();
+        } else {
+          const langSel = ($("#assistantLangSelect") && $("#assistantLangSelect").value) || "auto";
+          speakText(text, langSel, "", speakBtn);
+        }
+      });
+    }
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function initAssistant() {
+    const keyInput = $("#geminiApiKeyInput");
+    const modelSelect = $("#geminiModelSelect");
+    const langSelect = $("#assistantLangSelect");
+    const chatInput = $("#chatInput");
+    const sendBtn = $("#chatSendBtn");
+    const micBtn = $("#voiceMicBtn");
+    const micLabel = $("#voiceMicLabel");
+    const errEl = $("#chatError");
+
+    const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+    let savedModel = localStorage.getItem(GEMINI_MODEL_STORAGE) || "gemini-3.5-flash-lite";
+    if (savedModel.startsWith("gemini-2.")) {
+      savedModel = "gemini-3.5-flash-lite";
+      localStorage.setItem(GEMINI_MODEL_STORAGE, savedModel);
+    }
+    const savedLang = localStorage.getItem(GEMINI_LANG_STORAGE) || "english";
+    if (savedKey) keyInput.value = savedKey;
+    if (modelSelect) modelSelect.value = savedModel;
+    if (langSelect) langSelect.value = savedLang;
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    renderChatWelcome();
+    refreshAssistantContextUI();
+
+    try {
+      const res = await fetch("/api/assistant/status");
+      if (res.ok) {
+        const info = await res.json();
+        state.serverGeminiConfigured = Boolean(info.server_configured);
+        if (state.serverGeminiConfigured) {
+          $("#geminiConfigHint").textContent =
+            "Server GEMINI_API_KEY is active. You can chat right away or override it with your own key above.";
+        }
+      }
+    } catch {
+      // Ignore status fetch failure
+    }
+    updateGeminiStatusUI();
+
+    function cleanPastedKey(raw) {
+      let k = String(raw || "").trim();
+      if (k.toUpperCase().startsWith("GEMINI_API_KEY=")) {
+        k = k.slice("GEMINI_API_KEY=".length).trim();
+      }
+      return k.replace(/^['"]+|['"]+$/g, "").trim();
+    }
+
+    $("#saveGeminiKeyBtn").addEventListener("click", () => {
+      const k = cleanPastedKey(keyInput.value);
+      if (!k) {
+        showToast("Please paste a valid Gemini API key first.");
+        return;
+      }
+      keyInput.value = k;
+      localStorage.setItem(GEMINI_KEY_STORAGE, k);
+      updateGeminiStatusUI();
+      errEl.classList.add("hidden");
+      showToast("Gemini API key saved in browser storage.");
+    });
+
+    $("#testGeminiKeyBtn").addEventListener("click", async () => {
+      const k = cleanPastedKey(keyInput.value) || localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+      errEl.classList.add("hidden");
+      const btn = $("#testGeminiKeyBtn");
+      btn.disabled = true;
+      btn.textContent = "Testing...";
+      try {
+        const res = await fetch("/api/assistant/verify-key", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ api_key: k }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "API key check failed.");
+        if (k) {
+          keyInput.value = k;
+          localStorage.setItem(GEMINI_KEY_STORAGE, k);
+          updateGeminiStatusUI();
+        }
+        if (Array.isArray(data.models) && data.models.length && modelSelect) {
+          const geminiModels = data.models.filter((m) => m.includes("gemini"));
+          if (geminiModels.length) {
+            const preferred =
+              geminiModels.find((m) => m === "gemini-3.5-flash-lite") ||
+              geminiModels.find((m) => m.includes("flash-lite")) ||
+              geminiModels.find((m) => m.includes("flash")) ||
+              geminiModels[0];
+            modelSelect.innerHTML = geminiModels
+              .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
+              .join("");
+            modelSelect.value = preferred;
+            localStorage.setItem(GEMINI_MODEL_STORAGE, preferred);
+          }
+        }
+        showToast(`Gemini API key verified! (${data.available_models_count} models available)`);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Test Key";
+      }
+    });
+
+    $("#clearGeminiKeyBtn").addEventListener("click", () => {
+      keyInput.value = "";
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      updateGeminiStatusUI();
+      showToast("Saved Gemini API key cleared.");
+    });
+
+    modelSelect.addEventListener("change", () => {
+      localStorage.setItem(GEMINI_MODEL_STORAGE, modelSelect.value);
+    });
+
+    langSelect.addEventListener("change", () => {
+      localStorage.setItem(GEMINI_LANG_STORAGE, langSelect.value);
+    });
+
+    $("#stopVoiceBtn").addEventListener("click", stopVoiceSpeech);
+
+    $("#clearChatBtn").addEventListener("click", () => {
+      state.chatHistory = [];
+      errEl.classList.add("hidden");
+      stopVoiceSpeech();
+      renderChatWelcome();
+    });
+
+    // Voice Microphone Input (Web Speech API + single-hop MediaRecorder Gemini fallback)
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let activeRecognition = null;
+    let activeRecorder = null;
+    let recordedChunks = [];
+    let preferRecorderFallback = !SpeechRec || sessionStorage.getItem("pg_prefer_recorder") === "1";
+
+    async function startMediaRecorderVoice() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+        errEl.textContent = "Your browser does not support microphone recording.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const apiKey = cleanPastedKey(keyInput.value) || cleanPastedKey(localStorage.getItem(GEMINI_KEY_STORAGE)) || "";
+      if (!apiKey && !state.serverGeminiConfigured) {
+        errEl.textContent = "Browser speech service is blocked in this browser. Enter and save a valid Gemini API key above to use built-in voice Q&A.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : MediaRecorder.isTypeSupported("audio/webm")
+          ? "audio/webm"
+          : "audio/ogg";
+        const recorder = new MediaRecorder(stream, {
+          mimeType: mime,
+          audioBitsPerSecond: 24000,
+        });
+        activeRecorder = recorder;
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        recorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          activeRecorder = null;
+          micBtn.classList.remove("listening");
+          micLabel.textContent = "Answering...";
+          micBtn.disabled = true;
+
+          const box = $("#chatMessages");
+          const typingEl = document.createElement("div");
+          typingEl.className = "chat-msg chat-msg-ai";
+          typingEl.innerHTML = `<div class="chat-typing"><span></span><span></span><span></span> Listening &amp; answering with Gemini...</div>`;
+          box.appendChild(typingEl);
+          box.scrollTop = box.scrollHeight;
+
+          try {
+            const blob = new Blob(recordedChunks, { type: mime });
+            const base64Audio = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onloadend = () => {
+                const resStr = String(reader.result || "");
+                resolve(resStr.includes(",") ? resStr.split(",")[1] : resStr);
+              };
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+
+            const attachContext = $("#attachScanContextChk").checked && state.lastResult;
+            const res = await fetch("/api/assistant/voice-chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                audio_base64: base64Audio,
+                mime_type: mime,
+                history: state.chatHistory,
+                scan_context: attachContext ? state.lastResult : null,
+                api_key: apiKey,
+                language: langSelect.value,
+                model: modelSelect.value,
+              }),
+            });
+            const data = await res.json();
+            typingEl.remove();
+            if (!res.ok) throw new Error(data.error || "Voice assistant failed.");
+
+            if (data.model && modelSelect) {
+              localStorage.setItem(GEMINI_MODEL_STORAGE, data.model);
+              if (Array.from(modelSelect.options).some((o) => o.value === data.model)) {
+                modelSelect.value = data.model;
+              }
+            }
+
+            appendChatBubble("user", data.transcript);
+            state.chatHistory.push({ role: "user", text: data.transcript });
+            state.chatHistory.push({ role: "model", text: data.reply });
+            appendChatBubble("model", data.reply, data.model);
+
+            if ($("#autoSpeakRepliesChk") && $("#autoSpeakRepliesChk").checked) {
+              speakText(data.reply, langSelect.value);
+            }
+          } catch (err) {
+            typingEl.remove();
+            errEl.textContent = err.message;
+            errEl.classList.remove("hidden");
+          } finally {
+            micBtn.disabled = false;
+            micLabel.textContent = "Speak";
+          }
+        };
+
+        recorder.start();
+        micBtn.classList.add("listening");
+        micLabel.textContent = "Send Voice";
+        showToast("Recording... Click 'Send Voice' when done speaking.");
+      } catch (permErr) {
+        errEl.textContent =
+          permErr.name === "NotAllowedError"
+            ? "Microphone permission denied. Allow microphone access in browser settings."
+            : `Microphone unavailable (${permErr.message || permErr.name}).`;
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    if (micBtn) {
+      micBtn.addEventListener("click", async () => {
+        errEl.classList.add("hidden");
+        if (activeRecorder) {
+          activeRecorder.stop();
+          return;
+        }
+        if (activeRecognition) {
+          activeRecognition.stop();
+          return;
+        }
+        stopVoiceSpeech();
+
+        if (preferRecorderFallback) {
+          await startMediaRecorderVoice();
+          return;
+        }
+
+        // Pre-flight mic permission & hardware check
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach((t) => t.stop());
+          } catch (permErr) {
+            const msg =
+              permErr.name === "NotAllowedError"
+                ? "Microphone permission blocked. Allow microphone access in your browser site settings (or Windows Privacy -> Microphone) and retry."
+                : permErr.name === "NotFoundError"
+                ? "No microphone device detected on this PC."
+                : `Microphone unavailable (${permErr.message || permErr.name}).`;
+            errEl.textContent = msg;
+            errEl.classList.remove("hidden");
+            return;
+          }
+        }
+
+        const rec = new SpeechRec();
+        activeRecognition = rec;
+        rec.lang = langSelect.value === "hindi" ? "hi-IN" : "en-IN";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+
+        micBtn.classList.add("listening");
+        micLabel.textContent = "Listening...";
+
+        rec.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          chatInput.value = (chatInput.value ? chatInput.value + " " : "") + transcript;
+          chatInput.focus();
+        };
+        rec.onerror = async (ev) => {
+          const code = ev.error || "unknown";
+          if (code === "network" || code === "service-not-allowed") {
+            preferRecorderFallback = true;
+            sessionStorage.setItem("pg_prefer_recorder", "1");
+            activeRecognition = null;
+            micBtn.classList.remove("listening");
+            micLabel.textContent = "Speak";
+            showToast("Switching to fast built-in Gemini voice Q&A...");
+            await startMediaRecorderVoice();
+            return;
+          }
+          const friendly = {
+            "not-allowed": "Microphone permission denied. Click the site-info icon in the address bar -> Allow Microphone.",
+            "no-speech": "No speech heard. Please speak clearly into your microphone and try again.",
+            "audio-capture": "No working microphone found. Check Windows Sound input settings.",
+          };
+          errEl.textContent = friendly[code] || `Mic error (${code}). Please check browser mic permissions or type your question.`;
+          errEl.classList.remove("hidden");
+        };
+        rec.onend = () => {
+          activeRecognition = null;
+          if (!activeRecorder) {
+            micBtn.classList.remove("listening");
+            micLabel.textContent = "Speak";
+          }
+        };
+        rec.start();
+      });
+    }
+
+    $$("[data-chat-prompt]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        chatInput.value = chip.dataset.chatPrompt || "";
+        chatInput.focus();
+      });
+    });
+
+    $("#askAiFromResultBtn").addEventListener("click", () => {
+      refreshAssistantContextUI();
+      $("#attachScanContextChk").checked = Boolean(state.lastResult);
+      navigateTo("assistant");
+      if (state.lastResult) {
+        chatInput.value = "Can you explain this scan result in simple steps and tell me what I should do next?";
+        chatInput.focus();
+      }
+    });
+
+    async function sendChatMessage() {
+      const text = chatInput.value.trim();
+      errEl.classList.add("hidden");
+
+      if (!text) {
+        errEl.textContent = "Please type a cybersecurity question before sending.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const apiKey = cleanPastedKey(keyInput.value) || cleanPastedKey(localStorage.getItem(GEMINI_KEY_STORAGE)) || "";
+      if (!apiKey && !state.serverGeminiConfigured) {
+        errEl.textContent = "Please paste your Google Gemini API key above (from Google AI Studio) and click Save.";
+        errEl.classList.remove("hidden");
+        keyInput.focus();
+        return;
+      }
+
+      if (apiKey) localStorage.setItem(GEMINI_KEY_STORAGE, apiKey);
+
+      appendChatBubble("user", text);
+      chatInput.value = "";
+      sendBtn.disabled = true;
+
+      const box = $("#chatMessages");
+      const typingEl = document.createElement("div");
+      typingEl.className = "chat-msg chat-msg-ai";
+      typingEl.innerHTML = `<div class="chat-typing"><span></span><span></span><span></span> Thinking with Gemini...</div>`;
+      box.appendChild(typingEl);
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const attachContext = $("#attachScanContextChk").checked && state.lastResult;
+        const res = await fetch("/api/assistant/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            history: state.chatHistory,
+            scan_context: attachContext ? state.lastResult : null,
+            api_key: apiKey,
+            model: modelSelect.value,
+            language: langSelect.value,
+          }),
+        });
+        const data = await res.json();
+        typingEl.remove();
+        if (!res.ok) throw new Error(data.error || "Gemini assistant request failed.");
+
+        if (data.model && modelSelect) {
+          localStorage.setItem(GEMINI_MODEL_STORAGE, data.model);
+          if (Array.from(modelSelect.options).some((o) => o.value === data.model)) {
+            modelSelect.value = data.model;
+          }
+        }
+        state.chatHistory.push({ role: "user", text });
+        state.chatHistory.push({ role: "model", text: data.reply });
+        appendChatBubble("model", data.reply, data.model);
+        if ($("#autoSpeakRepliesChk") && $("#autoSpeakRepliesChk").checked) {
+          speakText(data.reply, langSelect.value);
+        }
+      } catch (err) {
+        typingEl.remove();
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        sendBtn.disabled = false;
+        chatInput.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", sendChatMessage);
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendChatMessage();
+      }
+    });
+  }
+
   // Bootstrap
   document.addEventListener("DOMContentLoaded", () => {
     initNavigation();
@@ -1029,8 +1874,10 @@
     initMessageAnalyser();
     initUrlAnalyser();
     initCopyReport();
+    initResultVoiceControls();
     initHistoryControls();
     initAwarenessHub();
+    initAssistant();
     loadDashboardStats();
   });
 })();

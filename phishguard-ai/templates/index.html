@@ -73,6 +73,12 @@
           </span>
           <span>Security Awareness</span>
         </button>
+        <button class="nav-item" data-view="assistant">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+          </span>
+          <span>AI Assistant</span>
+        </button>
         <button class="nav-item" data-view="about">
           <span class="nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -395,6 +401,7 @@
             </div>
             <div class="results-nav-right">
               <span id="resMetaBadge" class="meta-pill">Message • Auto</span>
+              <button id="askAiFromResultBtn" class="btn btn-outline btn-sm">Ask AI Assistant</button>
               <button id="copySafeReportBtn" class="btn btn-primary btn-sm">Copy Safe Report</button>
             </div>
           </div>
@@ -419,6 +426,18 @@
               </div>
               <h1 id="resDetectionTitle" class="verdict-title">Likely Safe</h1>
               <p id="resExplanation" class="verdict-explanation"></p>
+
+              <div class="voice-explain-bar">
+                <div class="voice-lang-group" role="group" aria-label="Voice explanation language">
+                  <button type="button" class="pill-btn active" data-voice-lang="en">English Voice</button>
+                  <button type="button" class="pill-btn" data-voice-lang="hi">हिंदी Voice</button>
+                </div>
+                <button id="speakResultBtn" type="button" class="btn btn-cyan btn-sm">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                  <span id="speakResultLabel">Explain Aloud</span>
+                </button>
+                <span id="resultVoiceStatus" class="voice-status hidden"></span>
+              </div>
             </div>
           </div>
 
@@ -551,7 +570,102 @@
           </div>
         </section>
 
-        <!-- 7. ABOUT PROJECT VIEW -->
+        <!-- 7. AI ASSISTANT VIEW -->
+        <section id="view-assistant" class="view">
+          <div class="page-header assistant-header">
+            <div>
+              <h1>PhishGuard AI Cybersecurity Assistant</h1>
+              <p class="muted-text">Ask questions about suspicious messages, phishing tactics, or immediate safety steps—powered by Google Gemini API.</p>
+            </div>
+            <span id="geminiStatusBadge" class="safe-pill">Gemini Ready</span>
+          </div>
+
+          <!-- Gemini API Config Bar -->
+          <div class="glass-card gemini-config-card">
+            <div class="gemini-config-row">
+              <div class="gemini-key-group">
+                <label for="geminiApiKeyInput" class="field-label" style="margin-bottom:0;">Gemini API Key</label>
+                <input
+                  id="geminiApiKeyInput"
+                  type="password"
+                  class="cyber-input gemini-key-input"
+                  placeholder="Paste AIza... key (or set GEMINI_API_KEY env)"
+                  autocomplete="off"
+                />
+                <button id="saveGeminiKeyBtn" type="button" class="btn btn-outline btn-sm">Save</button>
+                <button id="testGeminiKeyBtn" type="button" class="btn btn-cyan btn-sm">Test Key</button>
+                <button id="clearGeminiKeyBtn" type="button" class="btn btn-ghost btn-sm">Clear</button>
+              </div>
+              <div class="gemini-model-group">
+                <label for="geminiModelSelect" class="field-label" style="margin-bottom:0;">Model</label>
+                <select id="geminiModelSelect" class="cyber-select">
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                  <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                  <option value="gemini-3.5-pro">gemini-3.5-pro</option>
+                </select>
+              </div>
+            </div>
+            <p id="geminiConfigHint" class="muted-text" style="font-size:0.78rem; margin-top:0.55rem;">
+              Keys entered here stay in your browser's local storage and are sent only when chatting with the Flask Gemini proxy.
+            </p>
+          </div>
+
+          <!-- Chat Workspace -->
+          <div class="glass-card chat-shell">
+            <div class="chat-toolbar">
+              <div class="chat-toolbar-left">
+                <label class="context-toggle">
+                  <input id="attachScanContextChk" type="checkbox" />
+                  <span id="attachScanContextLabel">Attach latest scan context (none yet)</span>
+                </label>
+                <label class="context-toggle">
+                  <input id="autoSpeakRepliesChk" type="checkbox" checked />
+                  <span>Auto-read replies aloud</span>
+                </label>
+              </div>
+              <div class="chat-toolbar-right">
+                <select id="assistantLangSelect" class="cyber-select" aria-label="Assistant language">
+                  <option value="english">Language: English</option>
+                  <option value="hindi">Language: हिंदी (Hindi)</option>
+                  <option value="bilingual">Language: Both (EN + HI)</option>
+                </select>
+                <button id="stopVoiceBtn" type="button" class="btn btn-outline btn-sm hidden">Stop Voice</button>
+                <button id="clearChatBtn" type="button" class="btn btn-ghost btn-sm">Clear Chat</button>
+              </div>
+            </div>
+
+            <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+
+            <div class="chat-quick-prompts">
+              <button type="button" class="sample-chip" data-chat-prompt="How can I tell if a bank KYC SMS is fake?">Fake bank KYC SMS?</button>
+              <button type="button" class="sample-chip" data-chat-prompt="I accidentally clicked a suspicious link. What should I do right now?">Clicked a bad link?</button>
+              <button type="button" class="sample-chip" data-chat-prompt="बैंक के फर्जी KYC मैसेज की पहचान कैसे करें?">फर्जी KYC पहचान (हिंदी)</button>
+              <button type="button" class="sample-chip" data-chat-prompt="अगर गलती से किसी संदिग्ध लिंक पर क्लिक हो जाए तो तुरंत क्या करें?">गलत लिंक क्लिक? (हिंदी)</button>
+            </div>
+
+            <div id="chatError" class="inline-error hidden" role="alert" style="margin:0 1.2rem 0.75rem;"></div>
+
+            <div class="chat-input-bar">
+              <button id="voiceMicBtn" type="button" class="btn btn-outline mic-btn" title="Speak your question in English or Hindi" aria-label="Speak your question">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                <span id="voiceMicLabel">Speak</span>
+              </button>
+              <textarea
+                id="chatInput"
+                class="cyber-textarea chat-textarea"
+                rows="2"
+                maxlength="4000"
+                placeholder="Type or click Speak (English / हिंदी) to ask a cybersecurity question..."
+              ></textarea>
+              <button id="chatSendBtn" type="button" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                Send
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. ABOUT PROJECT VIEW -->
         <section id="view-about" class="view">
           <div class="page-header">
             <h1>About PhishGuard AI</h1>
@@ -610,6 +724,7 @@
               <div class="tech-chip"><span>Python Flask</span><small>REST API &amp; Input Validation</small></div>
               <div class="tech-chip"><span>Scikit-learn</span><small>TF-IDF + Logistic Regression</small></div>
               <div class="tech-chip"><span>SQLite</span><small>Persistent Scan History &amp; Stats</small></div>
+              <div class="tech-chip"><span>Google Gemini API</span><small>AI Cybersecurity Chat Assistant</small></div>
               <div class="tech-chip"><span>Explainable AI</span><small>Local Coef Attribution &amp; URL Anatomy</small></div>
             </div>
           </div>

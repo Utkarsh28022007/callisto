@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import io
 import re
 import sys
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -20,6 +21,16 @@ from database import (
     init_db,
     list_history,
     save_analysis,
+)
+from llm_assistant import (
+    ALLOWED_MODELS,
+    DEFAULT_MODEL,
+    GeminiAPIError,
+    chat_with_gemini,
+    get_server_api_key,
+    transcribe_audio_with_gemini,
+    verify_gemini_api_key,
+    voice_chat_with_gemini,
 )
 from ml.explainer import analyse_message, analyse_url, get_models
 from ml.train_models import ensure_models_trained
@@ -144,6 +155,147 @@ def api_delete_history_item(record_id: int):
 def api_clear_history():
     count = clear_history()
     return jsonify({"cleared": True, "deleted_count": count})
+
+
+@app.route("/api/assistant/status", methods=["GET"])
+def api_assistant_status():
+    return jsonify(
+        {
+            "provider": "Google Gemini API",
+            "server_configured": bool(get_server_api_key()),
+            "default_model": DEFAULT_MODEL,
+            "allowed_models": sorted(ALLOWED_MODELS),
+        }
+    )
+
+
+@app.route("/api/assistant/verify-key", methods=["POST"])
+def api_assistant_verify_key():
+    payload = request.get_json(silent=True) or {}
+    client_api_key = str(payload.get("api_key", "")).strip()
+    try:
+        info = verify_gemini_api_key(client_api_key)
+        return jsonify(info), 200
+    except GeminiAPIError as exc:
+        return jsonify({"error": str(exc), "valid": False}), exc.status_code
+
+
+@app.route("/api/assistant/transcribe", methods=["POST"])
+def api_assistant_transcribe():
+    payload = request.get_json(silent=True) or {}
+    audio_b64 = str(payload.get("audio_base64", "")).strip()
+    mime_type = str(payload.get("mime_type", "audio/webm")).strip()
+    client_api_key = str(payload.get("api_key", "")).strip()
+    language = str(payload.get("language", "english")).strip().lower()
+    model = str(payload.get("model", DEFAULT_MODEL)).strip()
+
+    if not audio_b64:
+        return jsonify({"error": "No audio data received."}), 400
+    if len(audio_b64) > 8_000_000:
+        return jsonify({"error": "Recording is too long. Please keep voice clips under 30 seconds."}), 400
+
+    try:
+        transcript = transcribe_audio_with_gemini(
+            audio_b64=audio_b64,
+            mime_type=mime_type,
+            client_api_key=client_api_key,
+            language=language,
+            model=model,
+        )
+        return jsonify({"transcript": transcript}), 200
+    except GeminiAPIError as exc:
+        return jsonify({"error": str(exc)}), exc.status_code
+
+
+@app.route("/api/assistant/voice-chat", methods=["POST"])
+def api_assistant_voice_chat():
+    payload = request.get_json(silent=True) or {}
+    audio_b64 = str(payload.get("audio_base64", "")).strip()
+    mime_type = str(payload.get("mime_type", "audio/webm")).strip()
+    history = payload.get("history")
+    scan_context = payload.get("scan_context")
+    client_api_key = str(payload.get("api_key", "")).strip()
+    language = str(payload.get("language", "english")).strip().lower()
+    model = str(payload.get("model", DEFAULT_MODEL)).strip()
+
+    if not audio_b64:
+        return jsonify({"error": "No audio data received."}), 400
+    if len(audio_b64) > 8_000_000:
+        return jsonify({"error": "Recording is too long. Please keep voice clips under 30 seconds."}), 400
+    if history is not None and not isinstance(history, list):
+        return jsonify({"error": "Invalid chat history format."}), 400
+
+    try:
+        result = voice_chat_with_gemini(
+            audio_b64=audio_b64,
+            mime_type=mime_type,
+            history=history,
+            scan_context=scan_context if isinstance(scan_context, dict) else None,
+            client_api_key=client_api_key,
+            language=language,
+            model=model,
+        )
+        return jsonify(result), 200
+    except GeminiAPIError as exc:
+        return jsonify({"error": str(exc)}), exc.status_code
+
+
+@app.route("/api/assistant/tts", methods=["POST"])
+def api_assistant_tts():
+    """Generate MP3 speech audio in English or Hindi using gTTS as reliable cross-browser TTS."""
+    payload = request.get_json(silent=True) or {}
+    text = str(payload.get("text", "")).strip()
+    lang_raw = str(payload.get("lang", "en")).strip().lower()
+
+    if not text:
+        return jsonify({"error": "No text provided for speech synthesis."}), 400
+
+    # Trim overly long text for fast audio generation
+    text = text[:1200]
+    has_hindi_chars = any("\u0900" <= ch <= "\u097f" for ch in text)
+    lang = "hi" if (lang_raw in {"hi", "hindi"} or (lang_raw in {"auto", "bilingual"} and has_hindi_chars)) else "en"
+
+    try:
+        from gtts import gTTS
+
+        buf = io.BytesIO()
+        tts = gTTS(text=text, lang=lang, tld="co.in" if lang == "en" else "com")
+        tts.write_to_fp(buf)
+        buf.seek(0)
+        return Response(buf.getvalue(), mimetype="audio/mpeg", headers={"Cache-Control": "no-store"})
+    except Exception as exc:
+        return jsonify({"error": f"Audio synthesis failed: {exc}"}), 502
+
+
+@app.route("/api/assistant/chat", methods=["POST"])
+def api_assistant_chat():
+    payload = request.get_json(silent=True) or {}
+    message = str(payload.get("message", "")).strip()
+    history = payload.get("history")
+    scan_context = payload.get("scan_context")
+    client_api_key = str(payload.get("api_key", "")).strip()
+    model = str(payload.get("model", DEFAULT_MODEL)).strip()
+    language = str(payload.get("language", "english")).strip().lower()
+
+    if not message:
+        return jsonify({"error": "Please enter a cybersecurity question for the assistant."}), 400
+    if len(message) > 4000:
+        return jsonify({"error": "Question exceeds the 4,000-character limit."}), 400
+    if history is not None and not isinstance(history, list):
+        return jsonify({"error": "Invalid chat history format."}), 400
+
+    try:
+        result = chat_with_gemini(
+            user_message=message,
+            history=history,
+            scan_context=scan_context if isinstance(scan_context, dict) else None,
+            client_api_key=client_api_key,
+            model=model,
+            language=language,
+        )
+        return jsonify(result), 200
+    except GeminiAPIError as exc:
+        return jsonify({"error": exc.message if hasattr(exc, "message") else str(exc)}), exc.status_code
 
 
 if __name__ == "__main__":
