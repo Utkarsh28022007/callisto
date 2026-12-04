@@ -1384,13 +1384,18 @@
 
   function updateGeminiStatusUI() {
     const badge = $("#geminiStatusBadge");
+    const cfgCard = $("#geminiConfigCard");
     const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+    const isReady = Boolean(state.serverGeminiConfigured || savedKey);
     if (state.serverGeminiConfigured) {
       badge.textContent = "Gemini Server Key Active";
     } else if (savedKey) {
       badge.textContent = "Gemini Key Ready";
     } else {
       badge.textContent = "Enter Gemini API Key";
+    }
+    if (cfgCard) {
+      cfgCard.classList.toggle("hidden", isReady);
     }
   }
 
@@ -1478,6 +1483,14 @@
       // Ignore status fetch failure
     }
     updateGeminiStatusUI();
+
+    const toggleCfgBtn = $("#toggleGeminiConfigBtn");
+    if (toggleCfgBtn) {
+      toggleCfgBtn.addEventListener("click", () => {
+        const cfgCard = $("#geminiConfigCard");
+        if (cfgCard) cfgCard.classList.toggle("hidden");
+      });
+    }
 
     function cleanPastedKey(raw) {
       let k = String(raw || "").trim();

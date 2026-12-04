@@ -577,11 +577,14 @@
               <h1>PhishGuard AI Cybersecurity Assistant</h1>
               <p class="muted-text">Ask questions about suspicious messages, phishing tactics, or immediate safety steps—powered by Google Gemini API.</p>
             </div>
-            <span id="geminiStatusBadge" class="safe-pill">Gemini Ready</span>
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+              <span id="geminiStatusBadge" class="safe-pill">Gemini Ready</span>
+              <button id="toggleGeminiConfigBtn" type="button" class="btn btn-ghost btn-sm">⚙ API Settings</button>
+            </div>
           </div>
 
-          <!-- Gemini API Config Bar -->
-          <div class="glass-card gemini-config-card">
+          <!-- Gemini API Config Bar (hidden automatically once key is ready) -->
+          <div id="geminiConfigCard" class="glass-card gemini-config-card hidden">
             <div class="gemini-config-row">
               <div class="gemini-key-group">
                 <label for="geminiApiKeyInput" class="field-label" style="margin-bottom:0;">Gemini API Key</label>
